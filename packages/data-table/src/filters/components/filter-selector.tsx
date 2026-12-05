@@ -212,7 +212,6 @@ export function FilterableColumn<TData, TType extends ColumnDataType, TVal>({
       onSelect={() => setProperty(column.id)}
       onMouseEnter={prefetch}
     >
-      {/* <column.icon strokeWidth={2.25} className="opacity-50" /> */}
       <span>{column.displayName}</span>
       <CommandShortcut>
         <ArrowRightIcon className="opacity-0 group-data-selected/command-item:opacity-50" />
