@@ -102,6 +102,11 @@ REST_FRAMEWORK = {
 SPECTACULAR_SETTINGS = {
     "TITLE": "Eccom",
     "SERVE_INCLUDE_SCHEMA": False,
+    # Mounted under /api/ (config/urls.py), the clients' base URL: the paths go without it, so
+    # the operations keep their names.
+    "SCHEMA_PATH_PREFIX": r"/api/",
+    "SCHEMA_PATH_PREFIX_TRIM": True,
+    "SERVERS": [{"url": "/api"}],
     "ENUM_NAME_OVERRIDES": {
         "ProductStatus": "orders.models.Product.Status",
         "OrderStatus": "orders.models.Order.Status",

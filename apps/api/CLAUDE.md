@@ -20,7 +20,11 @@
   bucket R2 público (django-storages, `R2_*`) y `MEDIA_URL` es su dominio: por eso las fotos de
   clientes llevan nombre aleatorio (`orders.models.customer_image_path`; las generadas, con la
   marca `generated-` que reconocen `seed --reset` y `regenerate_images`).
-- `/health/` (`config/views.py`): base y caches, para el healthcheck de Docker y el monitor.
+- Toda la API está bajo `/api/` (`api_urlpatterns` en `config/urls.py`), el mismo path que usan los
+  frontends. El schema y la spec de allauth (`allauth_schema`) recortan ese prefijo
+  (`SCHEMA_PATH_PREFIX_TRIM`, `servers: /api`), así las operaciones generadas no lo llevan. Los
+  paths de abajo se citan sin él salvo `/api/health/`.
+- `/api/health/` (`config/views.py`): base y caches, para el healthcheck de Docker y el monitor.
 - Caches: `default` es locmem en dev y tests, y Redis en prod (los rate limits de allauth valen
   para todos los workers); `arca` es Redis (los tickets de acceso se comparten entre workers).
 - `STORE_ENABLED` (True por defecto): en false (solo el admin en producción) los endpoints públicos

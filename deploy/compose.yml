@@ -57,8 +57,8 @@ services:
       redis:
         condition: service_healthy
     healthcheck:
-      # With the host the admin uses (ALLOWED_HOSTS=api); /health/ is exempt from the HTTPS redirect.
-      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen(u.Request('http://127.0.0.1:8000/health/', headers={'Host': 'api'}), timeout=5)"]
+      # With the host the admin uses (ALLOWED_HOSTS=api); /api/health/ is exempt from the HTTPS redirect.
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen(u.Request('http://127.0.0.1:8000/api/health/', headers={'Host': 'api'}), timeout=5)"]
       interval: 30s
       start_period: 30s
       retries: 3

@@ -39,8 +39,9 @@ const nextConfig = {
   async rewrites() {
     return [
       // The slash on its own rule: `:path*` alone drops it.
-      { source: "/api/:path*/", destination: `${apiUrl}/:path*/` },
-      { source: "/api/:path*", destination: `${apiUrl}/:path*` },
+      // Django serves the API under /api/ too (apps/api/config/urls.py).
+      { source: "/api/:path*/", destination: `${apiUrl}/api/:path*/` },
+      { source: "/api/:path*", destination: `${apiUrl}/api/:path*` },
     ]
   },
 }

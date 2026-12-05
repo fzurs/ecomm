@@ -30,7 +30,7 @@ from .roles import ADMINISTRATION, INVOICING, READ_ONLY, sync_roles
 User = get_user_model()
 
 # allauth headless, browser client (docs/architecture/auth.md).
-ALLAUTH = '/_allauth/browser/v1'
+ALLAUTH = '/api/_allauth/browser/v1'
 PASSWORD = 'una clave bien larga'
 
 

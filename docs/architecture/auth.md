@@ -23,8 +23,9 @@ Cómo se autentican el admin (`apps/admin`) y la tienda (`apps/web`) contra la A
 
 ## Fase 1 (hecha): admin same-origin + `proxy.ts`
 
-- `apps/admin/next.config.mjs`: `/api/:path*` → `API_URL` (variable del servidor de Next, que no
-  llega al navegador).
+- `apps/admin/next.config.mjs`: `/api/:path*` → `API_URL/api/:path*` (variable del servidor de
+  Next, que no llega al navegador). Django monta la API bajo `/api/` (`config/urls.py`): el path es
+  el mismo del lado del navegador y del de Django.
   - Hay dos reglas para conservar la barra final de DRF, y `skipTrailingSlashRedirect` evita que
     Next redirija `/x/` a `/x`.
   - Los rewrites se calculan en el build: si cambia `API_URL`, hay que volver a buildear.
@@ -104,7 +105,7 @@ Reemplaza a dj-rest-auth y al 2FA propio con django-otp.
 
 ## Fase 3 (hecha): cuentas en la tienda
 
-- **Same-origin, como el admin:** `apps/web/next.config.mjs` reenvía `/api/*` a `API_URL` con las
+- **Same-origin, como el admin:** `apps/web/next.config.mjs` reenvía `/api/*` a `API_URL/api/*` con las
   mismas dos reglas y `skipTrailingSlashRedirect`.
   - `apps/web/src/proxy.ts` manda a `/login?next=<ruta>` si no hay `sessionid` en `/account/*`.
     El checkout se suma en la fase 4.

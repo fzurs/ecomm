@@ -19,7 +19,7 @@ from .models import Cart, MAX_QUANTITY
 
 User = get_user_model()
 
-ALLAUTH = '/_allauth/browser/v1'
+ALLAUTH = '/api/_allauth/browser/v1'
 PASSWORD = 'una clave bien larga'
 CHECKOUT = {
     'name': 'Ana Pérez',

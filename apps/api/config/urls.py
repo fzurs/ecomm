@@ -11,13 +11,14 @@ from config.views import health
 
 
 def no_provider_redirect(request):
-    # Google logs in with an ID token from the store's button (/auth/provider/token). The redirect
-    # flow would bring the browser back to the API's own host, outside the store's /api, and its
-    # callback isn't mounted: without this it fails with a 500.
+    # Google logs in with an ID token from the store's button (/api/auth/provider/token). The
+    # redirect flow's callback isn't mounted: without this it fails with a 500.
     raise Http404
 
 
-urlpatterns = [
+# The API, under /api/: the same path the frontends' browsers use (each one's /api, same origin),
+# and out of the way of the admin's pages, which Django serves in production (admin_spa below).
+api_urlpatterns = [
     path('health/', health, name='health'),
     path('auth/', include('accounts.urls')),
     path('_allauth/browser/v1/auth/provider/redirect', no_provider_redirect),
@@ -30,6 +31,10 @@ urlpatterns = [
     path('', include('payments.urls')),
     path('', include('shipping.urls')),
     path('', include('revocations.urls')),
+]
+
+urlpatterns = [
+    path('api/', include(api_urlpatterns)),
 ]
 
 if settings.DJANGO_ADMIN_URL:

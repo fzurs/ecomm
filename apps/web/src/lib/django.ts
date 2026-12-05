@@ -1,10 +1,11 @@
 import { cookies, headers } from "next/headers"
 
 /**
- * Django, as this server reaches it. The browser never does: it talks to /api
- * on the store's origin, which next.config.mjs forwards here.
+ * Django's API (under /api/ there), as this server reaches it: `API_URL` is
+ * Django's origin. The browser never does: it talks to /api on the store's
+ * origin, which next.config.mjs forwards here.
  */
-export const API_URL = process.env.API_URL ?? "http://localhost:8000"
+export const API_URL = `${process.env.API_URL ?? "http://localhost:8000"}/api`
 
 /** The options every server-side call to Django takes, with the visitor's cookies. */
 type DjangoOptions = { baseURL: string; headers: Record<string, string> }

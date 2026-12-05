@@ -11,7 +11,7 @@ logger = logging.getLogger(__name__)
 
 @require_GET
 def health(request):
-    """For Docker's healthcheck and the uptime monitor (through the admin's /api): the database
+    """For Docker's healthcheck and the uptime monitor (at the admin's /api/health/): the database
     and the caches (Redis in production) answer. No session nor data: anybody can ask."""
     try:
         with connection.cursor() as cursor:
