@@ -72,7 +72,9 @@ numeración real.
 
 Las variables están documentadas en [`apps/api/.env.example`](apps/api/.env.example) y
 [`apps/admin/.env.example`](apps/admin/.env.example). El admin le habla a la API por `/api` en su
-propio origen; cómo y por qué, en [`docs/architecture/auth.md`](docs/architecture/auth.md).
+propio origen; cómo y por qué, en [`docs/architecture/auth.md`](docs/architecture/auth.md). Por qué
+es una SPA servida por Django y no una app de Next, en
+[`docs/architecture/admin-spa.md`](docs/architecture/admin-spa.md).
 
 - **ARCA**: generá el certificado con `arca-setup`, con carpeta base `apps/api/certs` y alias `ecomm`.
   En `apps/api/.env` van el ambiente (`homologacion` por defecto), el punto de venta, la condición
