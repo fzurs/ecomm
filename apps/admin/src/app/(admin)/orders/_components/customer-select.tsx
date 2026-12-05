@@ -50,7 +50,11 @@ export function CustomerSelect({
             {/* The height of the input's text line, like the other addons. */}
             <Avatar className="size-5">
               {selectedCustomer.image && (
-                <MediaAvatarImage src={selectedCustomer.image} size={20} />
+                <MediaAvatarImage
+                  src={selectedCustomer.image}
+                  thumbnail={selectedCustomer.image_thumbnail}
+                  size={20}
+                />
               )}
               <AvatarFallback />
             </Avatar>
@@ -66,7 +70,11 @@ export function CustomerSelect({
                 <ItemMedia>
                   <Avatar size="sm">
                     {customer.image && (
-                      <MediaAvatarImage src={customer.image} size={24} />
+                      <MediaAvatarImage
+                        src={customer.image}
+                        thumbnail={customer.image_thumbnail}
+                        size={24}
+                      />
                     )}
                     <AvatarFallback />
                   </Avatar>

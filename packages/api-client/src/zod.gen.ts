@@ -64,14 +64,16 @@ export const zCreditNoteCreate = z.object({
 export const zCustomerChoice = z.object({
     id: z.int().readonly(),
     name: z.string().max(255),
-    image: z.url().nullish()
+    image: z.url().nullish(),
+    image_thumbnail: z.url().readonly().nullable()
 });
 
 export const zCustomerSummary = z.object({
     id: z.int().readonly(),
     name: z.string().max(255),
     email: z.email().max(254).optional(),
-    image: z.url().nullish()
+    image: z.url().nullish(),
+    image_thumbnail: z.url().readonly().nullable()
 });
 
 /**
@@ -318,7 +320,8 @@ export const zProductSummary = z.object({
     price: z.int().gte(0).lte(2147483647).nullish(),
     discount_percent: z.int().gte(1).lte(99).nullish(),
     active_price: z.int().readonly().nullable(),
-    image: z.url().nullish()
+    image: z.url().nullish(),
+    image_thumbnail: z.url().readonly().nullable()
 });
 
 /**
@@ -625,6 +628,7 @@ export const zCustomer = z.object({
     legal_name: z.string().max(255).optional(),
     address: z.string().max(255).optional(),
     image: z.url().nullish(),
+    image_thumbnail: z.url().readonly().nullable(),
     user: z.int().readonly().nullable()
 });
 
@@ -646,6 +650,7 @@ export const zPatchedCustomer = z.object({
     legal_name: z.string().max(255).optional(),
     address: z.string().max(255).optional(),
     image: z.url().nullish(),
+    image_thumbnail: z.url().readonly().nullish(),
     user: z.int().readonly().nullish()
 });
 
@@ -818,6 +823,7 @@ export const zPatchedProduct = z.object({
     sku: z.string().max(255).nullish(),
     description: z.string().nullish(),
     image: z.url().nullish(),
+    image_thumbnail: z.url().readonly().nullish(),
     status: zProductStatus.optional(),
     featured: z.boolean().optional(),
     price: z.int().gte(0).lte(2147483647).nullish(),
@@ -839,6 +845,7 @@ export const zProduct = z.object({
     sku: z.string().max(255).nullish(),
     description: z.string().nullish(),
     image: z.url().nullish(),
+    image_thumbnail: z.url().readonly().nullable(),
     status: zProductStatus.optional(),
     featured: z.boolean().optional(),
     price: z.int().gte(0).lte(2147483647).nullish(),
@@ -864,7 +871,8 @@ export const zProductChoice = z.object({
     active_price: z.int().readonly().nullable(),
     vat_rate: zVatRate.optional(),
     stock: z.int().gte(0).lte(2147483647).optional(),
-    image: z.url().nullish()
+    image: z.url().nullish(),
+    image_thumbnail: z.url().readonly().nullable()
 });
 
 /**

@@ -5,7 +5,7 @@ import io
 import math
 import random
 
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter, ImageOps
 
 # Shapes are drawn at this scale and downsampled, which antialiases their edges.
 SUPERSAMPLE = 4
@@ -98,4 +98,22 @@ def generate_product_image(name: str, size: tuple[int, int] = (800, 800)) -> Ima
 def to_png(image: Image.Image) -> bytes:
     buffer = io.BytesIO()
     image.save(buffer, format="PNG")
+    return buffer.getvalue()
+
+
+# The thumbnails' side, in px: the admin's lists and pickers show images at up to 64px, so this is
+# enough at 2x (MediaAvatarImage picks it or the original by the size shown).
+THUMBNAIL_SIZE = 128
+
+
+def make_thumbnail(source, size: int = THUMBNAIL_SIZE) -> bytes:
+    """A `size`×`size` WebP of the image in `source` (a path or a file), cropped to its centre the
+    way the admin shows it (object-cover). Raises PIL's UnidentifiedImageError if it isn't one."""
+    with Image.open(source) as image:
+        image = ImageOps.exif_transpose(image)
+        alpha = image.mode in ("RGBA", "LA") or (image.mode == "P" and "transparency" in image.info)
+        image = image.convert("RGBA" if alpha else "RGB")
+        thumbnail = ImageOps.fit(image, (size, size), Image.Resampling.LANCZOS)
+    buffer = io.BytesIO()
+    thumbnail.save(buffer, format="WEBP", quality=80, method=6)
     return buffer.getvalue()

@@ -9,7 +9,7 @@ from django.db import models, transaction
 from django.utils import timezone
 from shipping.models import Province
 from store.images import generate_customer_image, to_png
-from store.models import Product, VatRate
+from store.models import ImageThumbnailMixin, Product, VatRate, thumbnail_path
 
 
 # The placeholder image's file name, before customer_image_path renames it.
@@ -27,7 +27,7 @@ def is_generated_image(name: str) -> bool:
     return re.fullmatch(r"customers/generated-[0-9a-f]{32}\.png", name) is not None
 
 
-class Customer(models.Model):
+class Customer(ImageThumbnailMixin, models.Model):
     # ARCA document type codes (the values are what WSFE expects as DocTipo).
     class DocumentType(models.IntegerChoices):
         # Tax IDs
@@ -73,6 +73,7 @@ class Customer(models.Model):
     legal_name = models.CharField(max_length=255, blank=True)
     address = models.CharField(max_length=255, blank=True)
     image = models.ImageField(upload_to=customer_image_path, blank=True, null=True)
+    image_thumbnail = models.ImageField(upload_to=thumbnail_path, blank=True, null=True, editable=False)
     # The store account this customer buys with, if any: a guest's purchase has none.
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL, models.SET_NULL, null=True, blank=True, related_name="customer")

@@ -98,11 +98,11 @@
   `packages/ui`, no acá.
 - Helpers en `src/lib/utils.ts` (`formatPrice` formatea en es-AR).
 - Imágenes de productos y clientes: `MediaAvatarImage` (`src/components/media-avatar-image.tsx`)
-  en lugar de `AvatarImage`, con el tamaño en px en que se muestra (`size={24}` para un avatar
-  `sm`). Usa `getImageProps` de `next/image` para pedir una versión achicada; Base UI precarga
-  ese `src` para elegir entre la imagen y el fallback.
-  - `next.config.mjs` solo optimiza imágenes de `MEDIA_URL` (`images.remotePatterns`, la misma
-    variable que Django), y en dev permite `localhost`.
+  en lugar de `AvatarImage`, con la miniatura de la API y el tamaño en px en que se muestra:
+  `<MediaAvatarImage src={x.image} thumbnail={x.image_thumbnail} size={24} />`. Usa la miniatura
+  (128×128 WebP, la genera Django al guardar la imagen) si alcanza a 2x, y la original si no.
+  Los serializers con `image` exponen también `image_thumbnail`; `manage.py generate_thumbnails`
+  genera las que falten.
 - Statuses: label y color de cada valor en `_lib/<resource>-status` como
   `<resource>Statuses: Record<XStatus, StatusDefinition>` (el tipo generado), con los labels escritos
   a mano; nunca derivados del valor. Se muestran con `StatusBadge` / `StatusDot` de

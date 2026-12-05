@@ -55,7 +55,11 @@ function CustomerViewDrawerContent({ customer }: { customer: Customer }) {
           <div className="flex items-center gap-4">
             <Avatar className="size-12">
               {customer.image && (
-                <MediaAvatarImage src={customer.image} size={48} />
+                <MediaAvatarImage
+                  src={customer.image}
+                  thumbnail={customer.image_thumbnail}
+                  size={48}
+                />
               )}
               <AvatarFallback />
             </Avatar>

@@ -87,7 +87,11 @@ export const orderColumns = [
         <div className="flex items-center gap-2">
           <Avatar size="sm">
             {customer.image && (
-              <MediaAvatarImage src={customer.image} size={24} />
+              <MediaAvatarImage
+                src={customer.image}
+                thumbnail={customer.image_thumbnail}
+                size={24}
+              />
             )}
             <AvatarFallback />
           </Avatar>

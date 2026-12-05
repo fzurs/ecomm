@@ -76,6 +76,9 @@ class Command(BaseCommand):
             for obj in model.objects.all():
                 if obj.image and is_generated(obj.image, obj.name):
                     obj.image.delete(save=False)
+                # Made from the image (store.models.ImageThumbnailMixin): nothing keeps them.
+                if obj.image_thumbnail:
+                    obj.image_thumbnail.delete(save=False)
             model.objects.all().delete()
         Brand.objects.all().delete()
         Category.objects.all().delete()

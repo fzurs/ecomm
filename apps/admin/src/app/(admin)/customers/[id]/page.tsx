@@ -37,7 +37,11 @@ export default function CustomerDetailsPage() {
             <div className="flex items-center gap-4">
               <Avatar className="size-16">
                 {customer.image && (
-                  <MediaAvatarImage src={customer.image} size={64} />
+                  <MediaAvatarImage
+                    src={customer.image}
+                    thumbnail={customer.image_thumbnail}
+                    size={64}
+                  />
                 )}
                 <AvatarFallback />
               </Avatar>

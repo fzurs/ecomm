@@ -124,6 +124,7 @@ export type Customer = {
     legal_name?: string;
     address?: string;
     image?: string | null;
+    readonly image_thumbnail: string | null;
     readonly user: number | null;
 };
 
@@ -131,6 +132,7 @@ export type CustomerChoice = {
     readonly id: number;
     name: string;
     image?: string | null;
+    readonly image_thumbnail: string | null;
 };
 
 export type CustomerSummary = {
@@ -138,6 +140,7 @@ export type CustomerSummary = {
     name: string;
     email?: string;
     image?: string | null;
+    readonly image_thumbnail: string | null;
 };
 
 export type DebitNoteCreate = {
@@ -525,6 +528,7 @@ export type PatchedCustomer = {
     legal_name?: string;
     address?: string;
     image?: string | null;
+    readonly image_thumbnail?: string | null;
     readonly user?: number | null;
 };
 
@@ -567,6 +571,7 @@ export type PatchedProduct = {
     sku?: string | null;
     description?: string | null;
     image?: string | null;
+    readonly image_thumbnail?: string | null;
     status?: ProductStatus;
     featured?: boolean;
     price?: number | null;
@@ -676,6 +681,7 @@ export type Product = {
     sku?: string | null;
     description?: string | null;
     image?: string | null;
+    readonly image_thumbnail: string | null;
     status?: ProductStatus;
     featured?: boolean;
     price?: number | null;
@@ -695,6 +701,7 @@ export type ProductChoice = {
     vat_rate?: VatRate;
     stock?: number;
     image?: string | null;
+    readonly image_thumbnail: string | null;
 };
 
 /**
@@ -713,6 +720,7 @@ export type ProductSummary = {
     discount_percent?: number | null;
     readonly active_price: number | null;
     image?: string | null;
+    readonly image_thumbnail: string | null;
 };
 
 /**

@@ -44,13 +44,13 @@ class CustomerSerializer(serializers.ModelSerializer):
 class CustomerChoiceSerializer(serializers.ModelSerializer):
     class Meta:
         model = Customer
-        fields = ["id", "name", "image"]
+        fields = ["id", "name", "image", "image_thumbnail"]
 
 
 class CustomerSummarySerializer(serializers.ModelSerializer):
     class Meta:
         model = Customer
-        fields = ["id", "name", "email", "image"]
+        fields = ["id", "name", "email", "image", "image_thumbnail"]
 
 
 class ProductSummarySerializer(serializers.ModelSerializer):
@@ -58,7 +58,7 @@ class ProductSummarySerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Product
-        fields = ["id", "slug", "name", "price", "discount_percent", "active_price", "image"]
+        fields = ["id", "slug", "name", "price", "discount_percent", "active_price", "image", "image_thumbnail"]
 
 
 class OrderItemSerializer(serializers.ModelSerializer):

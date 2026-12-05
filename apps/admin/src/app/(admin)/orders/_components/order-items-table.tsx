@@ -54,7 +54,11 @@ export function OrderItemsTable({
                 <div className="flex items-center gap-2">
                   <Avatar shape="square" size="sm">
                     {product.image && (
-                      <MediaAvatarImage src={product.image} size={24} />
+                      <MediaAvatarImage
+                        src={product.image}
+                        thumbnail={product.image_thumbnail}
+                        size={24}
+                      />
                     )}
                     <AvatarFallback />
                   </Avatar>

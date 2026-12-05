@@ -4,12 +4,14 @@ from datetime import datetime, timezone as dt_timezone
 
 from auditlog.models import LogEntry
 from django.contrib.auth import get_user_model
+from django.core.files.storage import default_storage
 from django.core.management import CommandError, call_command
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import IntegrityError, transaction
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 from drf_spectacular.generators import SchemaGenerator
+from PIL import Image
 from rest_framework import status
 from rest_framework.test import APITestCase
 
@@ -19,7 +21,7 @@ from billing.sample import SAMPLE_POINT_OF_SALE
 from config.testing import make_staff
 from orders.models import Customer, Order, OrderItem
 
-from .images import generate_customer_image, generate_product_image
+from .images import THUMBNAIL_SIZE, generate_customer_image, generate_product_image
 from .models import Brand, Category, Product, VatRate, build_sku
 from .serializers import BrandChoiceSerializer, CategoryChoiceSerializer, ProductChoiceSerializer
 
@@ -151,6 +153,67 @@ class ProductImageTests(TestCase):
         upload = SimpleUploadedFile('photo.png', b'fake', content_type='image/png')
         product = Product.objects.create(name='ACME Hammer', image=upload)
         self.assertEqual(product.image.name, 'products/photo.png')
+
+
+def png_upload(name='photo.png', size=(300, 200), color=(200, 30, 30)):
+    buffer = io.BytesIO()
+    Image.new('RGB', size, color).save(buffer, format='PNG')
+    return SimpleUploadedFile(name, buffer.getvalue(), content_type='image/png')
+
+
+@override_settings(MEDIA_ROOT=tempfile.mkdtemp())
+class ProductThumbnailTests(TestCase):
+    def test_made_with_the_generated_image(self):
+        product = Product.objects.create(name='ACME Hammer')
+        # Plus Django's suffix if the name is taken (the tests share MEDIA_ROOT).
+        self.assertRegex(product.image_thumbnail.name, r'^products/thumbs/acme-hammer(_\w{7})?\.webp$')
+        with Image.open(product.image_thumbnail) as thumbnail:
+            self.assertEqual((thumbnail.format, thumbnail.size), ('WEBP', (THUMBNAIL_SIZE,) * 2))
+
+    def test_made_with_an_uploaded_image_cropped_square(self):
+        product = Product.objects.create(name='ACME Hammer', image=png_upload())
+        self.assertRegex(product.image_thumbnail.name, r'^products/thumbs/photo(_\w{7})?\.webp$')
+        with Image.open(product.image_thumbnail) as thumbnail:
+            self.assertEqual(thumbnail.size, (THUMBNAIL_SIZE,) * 2)
+
+    def test_replaced_with_the_image(self):
+        product = Product.objects.create(name='ACME Hammer')
+        old = product.image_thumbnail.name
+        product.image = png_upload('new.png')
+        product.save()
+        self.assertRegex(product.image_thumbnail.name, r'^products/thumbs/new(_\w{7})?\.webp$')
+        self.assertFalse(default_storage.exists(old))
+
+    def test_kept_when_the_image_doesnt_change(self):
+        product = Product.objects.create(name='ACME Hammer')
+        name = product.image_thumbnail.name
+        product = Product.objects.get(pk=product.pk)
+        product.price = 100
+        product.save()
+        self.assertEqual(product.image_thumbnail.name, name)
+        self.assertTrue(default_storage.exists(name))
+
+    def test_none_for_a_file_that_isnt_an_image(self):
+        with self.assertLogs('store.models', 'WARNING'):
+            product = Product.objects.create(
+                name='ACME Hammer', image=SimpleUploadedFile('photo.png', b'fake'))
+        self.assertFalse(product.image_thumbnail)
+
+    def test_no_query_for_deferred_fields(self):
+        Product.objects.create(name='ACME Hammer')
+        with self.assertNumQueries(1):
+            list(Product.objects.only('pk', 'name'))
+
+    def test_command_makes_the_missing_ones(self):
+        product = Product.objects.create(name='ACME Hammer')
+        product.image_thumbnail.delete(save=False)
+        # NULL, as the migration leaves them, and empty.
+        for empty in (None, ''):
+            with self.subTest(empty=empty):
+                Product.objects.filter(pk=product.pk).update(image_thumbnail=empty)
+                call_command('generate_thumbnails', stdout=io.StringIO())
+                product.refresh_from_db()
+                self.assertTrue(product.image_thumbnail)
 
 
 @override_settings(MEDIA_ROOT=tempfile.mkdtemp())

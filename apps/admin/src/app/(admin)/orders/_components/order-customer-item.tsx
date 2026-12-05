@@ -19,7 +19,11 @@ export function OrderCustomerItem({ customer }: { customer: CustomerSummary }) {
       <ItemMedia variant="image">
         <Avatar size="lg">
           {customer.image && (
-            <MediaAvatarImage src={customer.image} size={40} />
+            <MediaAvatarImage
+              src={customer.image}
+              thumbnail={customer.image_thumbnail}
+              size={40}
+            />
           )}
           <AvatarFallback />
         </Avatar>

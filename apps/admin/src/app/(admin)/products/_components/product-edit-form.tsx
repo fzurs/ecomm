@@ -170,7 +170,11 @@ export const ProductEditForm = withForm({
                   </FieldLabel>
                   <Avatar shape="square" className="aspect-square size-full">
                     {product.image && (
-                      <MediaAvatarImage src={product.image} size={384} />
+                      <MediaAvatarImage
+                        src={product.image}
+                        thumbnail={product.image_thumbnail}
+                        size={384}
+                      />
                     )}
                     <AvatarFallback>
                       {product.image ? "Fail to load image" : "No image"}

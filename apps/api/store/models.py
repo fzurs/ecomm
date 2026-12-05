@@ -1,9 +1,16 @@
+import logging
+from pathlib import PurePosixPath
+
 from django.core.files.base import ContentFile
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.utils.text import slugify
 
-from .images import generate_product_image, to_png
+from PIL import UnidentifiedImageError
+
+from .images import generate_product_image, make_thumbnail, to_png
+
+logger = logging.getLogger(__name__)
 
 
 class VatRate(models.IntegerChoices):
@@ -30,6 +37,58 @@ def build_sku(name: str, pk: int) -> str:
     prefix = slugify(name).replace('-', '')[:5].upper()
     number = f'{pk:04d}'
     return f'{prefix}-{number}' if prefix else number
+
+
+def thumbnail_path(instance, filename):
+    """Next to the image, in thumbs/: "products/thumbs/acme-hammer.webp" for "products/acme-hammer.png"
+    (a customer's keeps its random name)."""
+    return str(PurePosixPath(instance.image.name).parent / 'thumbs' / filename)
+
+
+class ImageThumbnailMixin(models.Model):
+    """Keeps `image_thumbnail` (THUMBNAIL_SIZE, WebP) in step with `image`: made on save when the
+    image is new or changed, the previous one deleted. The model declares both fields, with
+    `image_thumbnail = models.ImageField(upload_to=thumbnail_path, ...)`; `image` stays the
+    original. A file that isn't an image (Pillow can't open it) gets no thumbnail."""
+
+    class Meta:
+        abstract = True
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # From __dict__: through the descriptors, a deferred field (.only()) would cost a query.
+        image, thumbnail = (self.__dict__.get(f) for f in ('image', 'image_thumbnail'))
+        self._thumbnail_source = (getattr(image, 'name', image) or None) if thumbnail else None
+
+    def update_thumbnail(self) -> bool:
+        """Makes it if `image` changed since it was loaded (or has none): whether it did. Commits a
+        just-assigned image first, as FileField.pre_save would, so the thumbnail goes next to it."""
+        if self.image and not self.image._committed:
+            self.image.save(self.image.name, self.image.file, save=False)
+        if (self.image.name or None) == self._thumbnail_source:
+            return False
+        if self.image_thumbnail:
+            self.image_thumbnail.delete(save=False)
+        if self.image:
+            try:
+                with self.image.open('rb') as source:
+                    content = make_thumbnail(source)
+            except UnidentifiedImageError:
+                logger.warning('No thumbnail for %s: not an image', self.image.name)
+            else:
+                name = f'{PurePosixPath(self.image.name).stem}.webp'
+                self.image_thumbnail.save(name, ContentFile(content), save=False)
+        self._thumbnail_source = self.image.name or None
+        return True
+
+    def save(self, *args, **kwargs):
+        update_fields = kwargs.get('update_fields')
+        if update_fields is None and 'image' in self.get_deferred_fields():
+            update_fields = ()
+        if (update_fields is None or 'image' in update_fields) and self.update_thumbnail():
+            if update_fields is not None:
+                kwargs['update_fields'] = {*update_fields, 'image_thumbnail'}
+        super().save(*args, **kwargs)
 
 
 class NamedSlugModel(models.Model):
@@ -59,7 +118,7 @@ class Category(NamedSlugModel):
         ordering = ["name"]
 
 
-class Product(NamedSlugModel):
+class Product(ImageThumbnailMixin, NamedSlugModel):
     class Status(models.TextChoices):
         DRAFT = ('draft', 'Draft')
         ACTIVE = ('active', 'Active')
@@ -75,6 +134,7 @@ class Product(NamedSlugModel):
     description = models.TextField(blank=True, null=True)
 
     image = models.ImageField(upload_to='products', blank=True, null=True)
+    image_thumbnail = models.ImageField(upload_to=thumbnail_path, blank=True, null=True, editable=False)
 
     category = models.ForeignKey(
         Category, models.SET_NULL, null=True, blank=True)

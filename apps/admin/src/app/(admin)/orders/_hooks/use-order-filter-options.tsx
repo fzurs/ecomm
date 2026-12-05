@@ -18,7 +18,12 @@ export function useOrderFilterOptions() {
         icon: (
           <Avatar className="size-4">
             {item.image && (
-              <MediaAvatarImage src={item.image} size={16} loading="lazy" />
+              <MediaAvatarImage
+                src={item.image}
+                thumbnail={item.image_thumbnail}
+                size={16}
+                loading="lazy"
+              />
             )}
             <AvatarFallback />
           </Avatar>

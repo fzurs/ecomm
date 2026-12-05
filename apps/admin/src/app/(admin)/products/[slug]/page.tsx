@@ -37,7 +37,11 @@ export default function ProductDetailsPage() {
             <div className="flex items-center gap-4 @xl/main:gap-6">
               <Avatar shape="square" className="size-24 @xl/main:size-40">
                 {product.image && (
-                  <MediaAvatarImage src={product.image} size={160} />
+                  <MediaAvatarImage
+                    src={product.image}
+                    thumbnail={product.image_thumbnail}
+                    size={160}
+                  />
                 )}
                 <AvatarFallback>
                   <PackageIcon className="size-1/3" />

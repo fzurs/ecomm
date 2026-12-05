@@ -54,7 +54,11 @@ function ProductViewDrawerContent({ product }: { product: Product }) {
           <div className="flex items-center gap-4">
             <Avatar shape="square" className="size-20">
               {product.image && (
-                <MediaAvatarImage src={product.image} size={80} />
+                <MediaAvatarImage
+                  src={product.image}
+                  thumbnail={product.image_thumbnail}
+                  size={80}
+                />
               )}
               <AvatarFallback>
                 <PackageIcon className="size-1/3" />

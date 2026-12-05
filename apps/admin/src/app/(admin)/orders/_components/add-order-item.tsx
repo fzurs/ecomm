@@ -108,7 +108,11 @@ export function AddOrderItem({
                       <ItemMedia>
                         <Avatar shape="square" size="lg">
                           {product.image && (
-                            <MediaAvatarImage src={product.image} size={40} />
+                            <MediaAvatarImage
+                              src={product.image}
+                              thumbnail={product.image_thumbnail}
+                              size={40}
+                            />
                           )}
                           <AvatarFallback />
                         </Avatar>

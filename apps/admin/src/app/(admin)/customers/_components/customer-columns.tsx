@@ -104,7 +104,13 @@ function TableCellViewer({ customer }: { customer: Customer }) {
   return (
     <div className="flex items-center gap-2">
       <Avatar size="sm">
-        {customer.image && <MediaAvatarImage src={customer.image} size={24} />}
+        {customer.image && (
+          <MediaAvatarImage
+            src={customer.image}
+            thumbnail={customer.image_thumbnail}
+            size={24}
+          />
+        )}
         <AvatarFallback />
       </Avatar>
       <Button

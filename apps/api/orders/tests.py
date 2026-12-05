@@ -30,6 +30,8 @@ class CustomerNameTests(APITestCase):
         # The bucket is public: the URL can't carry the customer's name.
         customer = Customer.objects.create(name='Juan Pérez')
         self.assertRegex(customer.image.name, r'^customers/generated-[0-9a-f]{32}\.png$')
+        stem = customer.image.name.removeprefix('customers/').removesuffix('.png')
+        self.assertEqual(customer.image_thumbnail.name, f'customers/thumbs/{stem}.webp')
 
 
 @override_settings(MEDIA_ROOT=tempfile.mkdtemp())
@@ -95,7 +97,7 @@ class CustomerChoicesTests(APITestCase):
     def test_leaves_out_contact_and_document(self):
         self.client.force_login(make_staff())
         response = self.client.get(reverse('customer-choices'))
-        self.assertEqual(set(response.json()[0]), {'id', 'name', 'image'})
+        self.assertEqual(set(response.json()[0]), {'id', 'name', 'image', 'image_thumbnail'})
 
 
 class CustomerSearchTests(APITestCase):
@@ -130,7 +132,8 @@ class OrderCustomerDetailTests(APITestCase):
                 self.assertEqual(
                     order['customer_detail'],
                     {'id': self.order.customer.id, 'name': 'Juan Pérez',
-                     'email': 'juan@example.com', 'image': order['customer_detail']['image']})
+                     'email': 'juan@example.com', 'image': order['customer_detail']['image'],
+                     'image_thumbnail': order['customer_detail']['image_thumbnail']})
 
     def test_customer_detail_keeps_everything(self):
         response = self.client.get(reverse('customer-detail', args=[self.order.customer.id]))

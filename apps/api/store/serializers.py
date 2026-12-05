@@ -31,7 +31,9 @@ class ProductChoiceSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Product
-        fields = ["id", "name", "slug", "price", "discount_percent", "active_price", "vat_rate", "stock", "image"]
+        fields = [
+            "id", "name", "slug", "price", "discount_percent", "active_price", "vat_rate", "stock", "image",
+            "image_thumbnail"]
 
 
 class ProductSerializer(serializers.ModelSerializer):
