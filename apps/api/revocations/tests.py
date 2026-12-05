@@ -164,3 +164,10 @@ class ResolveTests(RevocationTestCase):
         self.assertEqual(self.client.get(reverse('revocation-list')).json()['count'], 1)
         response, _ = self.approve()
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_the_list_filters_by_any_or_none_of_the_statuses(self):
+        RevocationRequest.objects.filter(code=self.code).update(status=RevocationRequest.Status.REJECTED)
+        url = reverse('revocation-list')
+        self.assertEqual(self.client.get(url, {'status': ['requested', 'rejected']}).json()['count'], 1)
+        self.assertEqual(self.client.get(url, {'status': 'requested'}).json()['count'], 0)
+        self.assertEqual(self.client.get(url, {'status__not': 'rejected'}).json()['count'], 0)

@@ -13,6 +13,7 @@ from config.permissions import StoreEnabled
 from payments.gateway import GatewayError
 
 from . import services
+from .filters import RevocationFilter
 from .models import RevocationRequest
 from .serializers import (
     RevocationApproveSerializer,
@@ -59,7 +60,7 @@ class RevocationRequestViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin,
     serializer_class = RevocationRequestSerializer
     lookup_field = "code"
     filter_backends = [DjangoFilterBackend, filters.OrderingFilter, filters.SearchFilter]
-    filterset_fields = ["status"]
+    filterset_class = RevocationFilter
     ordering_fields = ["created_at", "status"]
     search_fields = ["code", "order__number", "email", "order__customer__name"]
 

@@ -912,6 +912,7 @@ export const productsListChoices = <ThrowOnError extends boolean = false>(option
  * The requests, for the admin: approving refunds and credits the order (`services.approve`).
  */
 export const revocationsList = <ThrowOnError extends boolean = false>(options?: Options<RevocationsListData, ThrowOnError>): RequestResult<RevocationsListResponses, unknown, ThrowOnError> => (options?.client ?? client).get<RevocationsListResponses, unknown, ThrowOnError>({
+    querySerializer: { parameters: { created_at__not_range: { array: { explode: false } }, created_at__range: { array: { explode: false } } } },
     responseType: 'json',
     security: [{
             key: 'cookieAuth',

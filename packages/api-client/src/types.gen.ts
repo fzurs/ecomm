@@ -2725,6 +2725,20 @@ export type RevocationsListData = {
     body?: never;
     path?: never;
     query?: {
+        created_at?: string;
+        created_at__gt?: string;
+        created_at__gte?: string;
+        created_at__lt?: string;
+        created_at__lte?: string;
+        created_at__not?: string;
+        /**
+         * Multiple values may be separated by commas.
+         */
+        created_at__not_range?: Array<string>;
+        /**
+         * Multiple values may be separated by commas.
+         */
+        created_at__range?: Array<string>;
         /**
          * Number of results to return per page.
          */
@@ -2746,7 +2760,13 @@ export type RevocationsListData = {
          * * `approved` - Approved
          * * `rejected` - Rejected
          */
-        status?: 'approved' | 'rejected' | 'requested';
+        status?: Array<'approved' | 'rejected' | 'requested'>;
+        /**
+         * * `requested` - Requested
+         * * `approved` - Approved
+         * * `rejected` - Rejected
+         */
+        status__not?: Array<'approved' | 'rejected' | 'requested'>;
     };
     url: '/revocations/';
 };

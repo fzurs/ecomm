@@ -1,43 +1,40 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
-import { RevocationsListData, RevocationStatus } from "@workspace/api-client"
+import { RevocationsListData } from "@workspace/api-client"
 import { revocationsListOptions } from "@workspace/api-client/query"
-import { zRevocationStatus } from "@workspace/api-client/zod"
 import { DataTable } from "@workspace/data-table/components/data-table"
 import { DataTableAdvancedToolbar } from "@workspace/data-table/components/data-table-advanced-toolbar"
+import {
+  DataTableFilter,
+  toQueryParams,
+  useDataTableFilters,
+} from "@workspace/data-table/filters"
 import { useDataTable } from "@workspace/data-table/hooks/use-data-table"
-import { Tabs, TabsList, TabsTrigger } from "@workspace/ui/components/tabs"
-import { parseAsStringLiteral, useQueryState } from "nuqs"
 import { useMemo } from "react"
 import { SearchInput } from "@/components/search-input"
 import { useDebounce } from "@/hooks/use-debounce"
+import { useFiltersState } from "@/hooks/use-filters-state"
 import { useOrdering } from "@/hooks/use-ordering"
 import { usePagination } from "@/hooks/use-pagination"
 import { useSearch } from "@/hooks/use-search"
-import { revocationStatuses } from "@/features/revocations/lib/revocation-status"
 import { revocationColumns } from "@/features/revocations/components/revocation-columns"
-
-const tabs = ["all", ...zRevocationStatus.options] as const
+import { revocationFilterColumns } from "@/features/revocations/lib/revocation-filters"
 
 export function RevocationsTable() {
   const ordering = useOrdering()
   const pagination = usePagination()
   const [search, setSearch] = useSearch()
-  // The open ones first: they have a deadline.
-  const [tab, setTab] = useQueryState(
-    "status",
-    parseAsStringLiteral(tabs).withDefault("requested")
-  )
+  const [filters, setFilters] = useFiltersState(revocationFilterColumns)
 
   const debouncedSearch = useDebounce(search, 300)
 
   const queryFilters = useMemo<RevocationsListData["query"]>(
     () => ({
+      ...toQueryParams(filters),
       ...pagination,
       ordering,
       search: debouncedSearch || undefined,
-      status: tab === "all" ? undefined : (tab as RevocationStatus),
     }),
-    [pagination, ordering, debouncedSearch, tab]
+    [filters, pagination, ordering, debouncedSearch]
   )
 
   const { data } = useQuery({
@@ -47,32 +44,35 @@ export function RevocationsTable() {
 
   const table = useDataTable({ data, columns: revocationColumns })
 
+  const hasFilters = filters.length > 0 || search !== ""
+  const clearFilters = () => {
+    setFilters([])
+    setSearch("")
+  }
+
+  const dataTableFilters = useDataTableFilters({
+    strategy: "server",
+    data: data?.results ?? [],
+    columnsConfig: revocationFilterColumns,
+    filters,
+    onFiltersChange: setFilters,
+  })
+
   return (
-    <div className="flex flex-col gap-4">
-      <Tabs value={tab} onValueChange={(value) => setTab(value)}>
-        <TabsList>
-          <TabsTrigger value="all">All</TabsTrigger>
-          {zRevocationStatus.options.map((value) => (
-            <TabsTrigger key={value} value={value}>
-              {revocationStatuses[value].label}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-      </Tabs>
-      <DataTable
-        table={table}
-        onClearFilters={search ? () => setSearch("") : undefined}
-      >
-        <DataTableAdvancedToolbar table={table}>
-          <SearchInput
-            className="w-64"
-            value={search}
-            onValueChange={setSearch}
-            count={data?.count}
-            placeholder="Search requests..."
-          />
-        </DataTableAdvancedToolbar>
-      </DataTable>
-    </div>
+    <DataTable
+      table={table}
+      onClearFilters={hasFilters ? clearFilters : undefined}
+    >
+      <DataTableAdvancedToolbar table={table}>
+        <SearchInput
+          className="w-64"
+          value={search}
+          onValueChange={setSearch}
+          count={data?.count}
+          placeholder="Search requests..."
+        />
+        <DataTableFilter {...dataTableFilters} />
+      </DataTableAdvancedToolbar>
+    </DataTable>
   )
 }

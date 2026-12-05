@@ -2036,15 +2036,28 @@ export const zProductsListChoicesQuery = z.object({
 export const zProductsListChoicesResponse = z.array(zProductChoice);
 
 export const zRevocationsListQuery = z.object({
+    created_at: z.iso.date().optional(),
+    created_at__gt: z.iso.date().optional(),
+    created_at__gte: z.iso.date().optional(),
+    created_at__lt: z.iso.date().optional(),
+    created_at__lte: z.iso.date().optional(),
+    created_at__not: z.iso.date().optional(),
+    created_at__not_range: z.array(z.iso.date()).optional(),
+    created_at__range: z.array(z.iso.date()).optional(),
     limit: z.int().optional(),
     offset: z.int().optional(),
     ordering: z.string().optional(),
     search: z.string().optional(),
-    status: z.enum([
+    status: z.array(z.enum([
         'approved',
         'rejected',
         'requested'
-    ]).optional()
+    ])).optional(),
+    status__not: z.array(z.enum([
+        'approved',
+        'rejected',
+        'requested'
+    ])).optional()
 });
 
 export const zRevocationsListResponse = zPaginatedRevocationRequestList;
