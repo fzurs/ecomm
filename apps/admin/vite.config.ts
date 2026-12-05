@@ -30,6 +30,9 @@ export default defineConfig({
   server: {
     port: 3001,
     strictPort: true,
+    // Every interface, as Next does: "localhost" alone may be just ::1, and
+    // the devcontainer's port forwarding comes in through 127.0.0.1.
+    host: true,
     proxy: {
       // Django serves the API under /api/ too: forwarded as is, trailing
       // slashes included. xfwd sends X-Forwarded-Host, the admin's host, which
