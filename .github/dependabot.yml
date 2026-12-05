@@ -1,12 +1,54 @@
-# To get started with Dependabot version updates, you'll need to specify which
-# package ecosystems to update and where the package manifests are located.
-# Please see the documentation for more information:
-# https://docs.github.com/github/administering-a-repository/configuration-options-for-dependency-updates
-# https://containers.dev/guide/dependabot
+# Dependabot version updates: one grouped PR per ecosystem and week, so they don't pile up.
+# https://docs.github.com/code-security/dependabot/working-with-dependabot/dependabot-options-reference
+# arca-client is pinned by commit in requirements.txt: Dependabot leaves it alone.
 
 version: 2
 updates:
- - package-ecosystem: "devcontainers"
-   directory: "/"
-   schedule:
-     interval: weekly
+  - package-ecosystem: "devcontainers"
+    directory: "/"
+    schedule:
+      interval: weekly
+
+  # Django API.
+  - package-ecosystem: "pip"
+    directory: "/apps/api"
+    schedule:
+      interval: weekly
+    groups:
+      python:
+        patterns: ["*"]
+
+  # The pnpm workspace (admin, web and packages/*), from the root's lockfile.
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: weekly
+    groups:
+      js:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+
+  # The actions in .github/workflows.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+
+  # The images: the API's and the backups'. And deploy/compose.yml's (Postgres, Redis, cloudflared).
+  - package-ecosystem: "docker"
+    directories: ["/apps/api", "/deploy/backup"]
+    schedule:
+      interval: weekly
+    groups:
+      docker:
+        patterns: ["*"]
+  - package-ecosystem: "docker-compose"
+    directory: "/deploy"
+    schedule:
+      interval: weekly
+    groups:
+      compose:
+        patterns: ["*"]
