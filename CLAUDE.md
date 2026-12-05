@@ -1,6 +1,7 @@
 # ecomm
 
-Monorepo pnpm + Turborepo: API REST en Django, dashboard de administración en Next.js y tienda en Next.js.
+Monorepo pnpm + Turborepo: API REST en Django, dashboard de administración en React (Vite + TanStack
+Router) y tienda en Next.js.
 Corre dentro de un devcontainer (`.devcontainer/`): el contenedor `api` comparte la red de `db`, así que
 Postgres y Redis (`redis://127.0.0.1:6379`) se acceden por localhost.
 
@@ -9,7 +10,8 @@ Responder en español. Código e identificadores en inglés, como el resto del r
 ## Estructura
 - `apps/api` — Django 5.2 + DRF (apps `accounts`, `store`, `orders`, `billing`, `checkout`, `payments`,
   `assistant`), puerto 8000. Ver `apps/api/CLAUDE.md`.
-- `apps/admin` — dashboard de administración en Next.js 16, puerto 3001. Ver `apps/admin/CLAUDE.md`.
+- `apps/admin` — dashboard de administración, SPA con Vite + TanStack Router, puerto 3001 (en
+  producción lo sirve Django). Ver `apps/admin/CLAUDE.md`.
 - `apps/web` — tienda en Next.js 16, puerto 3000, con cuentas de clientes. Ver `apps/web/CLAUDE.md`.
 - `packages/api-client` — generado con `@hey-api/openapi-ts` (cliente axios + zod + TanStack Query).
   Exports: `@workspace/api-client` (sdk/tipos), `/query` (query options), `/zod` (schemas), y
@@ -23,9 +25,10 @@ Responder en español. Código e identificadores en inglés, como el resto del r
   Links con estilo de botón: `<Link className={buttonVariants({...})}>`, no `<Button render={<Link />}>`
   (el `Button` de Base UI fuerza `role="button"`; así lo indica la doc de shadcn).
 - `packages/{eslint,prettier,typescript}-config` — configuración compartida de herramientas.
-- `deploy/` — producción: Docker Compose en un VPS detrás de Cloudflare Tunnel (api, admin, Postgres,
-  Redis), imágenes en R2 y backups. Ver `deploy/README.md`. Las imágenes son `apps/api/Dockerfile`
-  y `apps/admin/Dockerfile` (contexto: la raíz). El CI está en `.github/workflows/ci.yml`.
+- `deploy/` — producción: Docker Compose en un VPS detrás de Cloudflare Tunnel (api, que también
+  sirve el admin, Postgres, Redis), imágenes en R2 y backups. Ver `deploy/README.md`. La imagen es
+  `apps/api/Dockerfile` (contexto `apps/api`, más la raíz como contexto `repo` para el build del
+  admin: `docker build --build-context repo=. apps/api`). El CI está en `.github/workflows/ci.yml`.
 
 ## Comandos (desde la raíz)
 - `pnpm dev` — todas las apps; `pnpm --filter admin dev` para una sola

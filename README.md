@@ -1,6 +1,7 @@
 # Ecommerce Demo
 
-Tienda online argentina en un monorepo: API en Django, panel de administración y tienda en Next.js,
+Tienda online argentina en un monorepo: API en Django, panel de administración en React (Vite) y
+tienda en Next.js,
 con facturación electrónica de ARCA (ex AFIP) y un asistente de IA en el panel.
 
 - **Tienda** (`apps/web`): catálogo por categoría y marca, página de producto, cuentas de clientes
@@ -18,7 +19,7 @@ con facturación electrónica de ARCA (ex AFIP) y un asistente de IA en el panel
 | | |
 |---|---|
 | API | Python 3.14, Django 5.2, Django REST Framework, PostgreSQL 18, Redis |
-| Frontends | Next.js 16, React 19, TanStack Query/Table/Form, Tailwind, shadcn/ui (Base UI) |
+| Frontends | Panel: React 19 + Vite + TanStack Router. Tienda: Next.js 16. Los dos con TanStack Query/Table/Form, Tailwind, shadcn/ui (Base UI) |
 | Cliente de la API | Generado desde OpenAPI con `@hey-api/openapi-ts` |
 | Monorepo | pnpm + Turborepo, en un Dev Container |
 
