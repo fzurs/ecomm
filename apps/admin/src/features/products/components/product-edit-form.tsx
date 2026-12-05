@@ -163,24 +163,24 @@ export const ProductEditForm = withForm({
             <FieldSeparator />
             <FieldSet>
               <FieldLegend>Image</FieldLegend>
-              <FieldGroup>
-                <Field>
-                  <FieldLabel id={`${form.formId}-image`}>
-                    Current image
-                  </FieldLabel>
-                  <Avatar shape="square" className="aspect-square size-full">
-                    {product.image && (
-                      <MediaAvatarImage
-                        src={product.image}
-                        thumbnail={product.image_thumbnail}
-                        size={384}
-                      />
-                    )}
-                    <AvatarFallback>
-                      {product.image ? "Fail to load image" : "No image"}
-                    </AvatarFallback>
-                  </Avatar>
-                </Field>
+              {/* One field to the eye: the current image, clearing it and
+                  uploading a new one share a label and spacing. */}
+              <Field>
+                <FieldLabel id={`${form.formId}-image`}>
+                  Current image
+                </FieldLabel>
+                <Avatar shape="square" className="aspect-square h-auto w-full">
+                  {product.image && (
+                    <MediaAvatarImage
+                      src={product.image}
+                      thumbnail={product.image_thumbnail}
+                      size={384}
+                    />
+                  )}
+                  <AvatarFallback>
+                    {product.image ? "Fail to load image" : "No image"}
+                  </AvatarFallback>
+                </Avatar>
                 <form.AppField
                   name="clearImage"
                   children={(field) => (
@@ -192,12 +192,19 @@ export const ProductEditForm = withForm({
                     <form.AppField
                       name="imageFile"
                       children={(field) => (
-                        <field.FileField disabled={clearImage} />
+                        <field.FileField
+                          aria-label="New image"
+                          accept="image/*"
+                          disabled={clearImage}
+                        />
                       )}
                     />
                   )}
                 </form.Subscribe>
-              </FieldGroup>
+                <FieldDescription>
+                  A new image replaces the current one when you save.
+                </FieldDescription>
+              </Field>
             </FieldSet>
             <FieldSeparator />
             <FieldSet>

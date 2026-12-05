@@ -369,7 +369,16 @@ export function CheckboxField({
   )
 }
 
-export function FileField({ ...props }: React.ComponentProps<typeof Input>) {
+export function FileField({
+  label,
+  description,
+  ...props
+}: React.ComponentProps<typeof Input> & {
+  // Optional: without one, pass an aria-label (e.g. inside a group of fields
+  // that shares a label).
+  label?: string
+  description?: string
+}) {
   const field = useFieldContext()
   const fieldId = React.useId()
 
@@ -377,6 +386,7 @@ export function FileField({ ...props }: React.ComponentProps<typeof Input>) {
 
   return (
     <Field data-invalid={isInvalid}>
+      {label && <FieldLabel htmlFor={fieldId}>{label}</FieldLabel>}
       <Input
         type="file"
         id={fieldId}
@@ -387,6 +397,7 @@ export function FileField({ ...props }: React.ComponentProps<typeof Input>) {
         aria-invalid={isInvalid}
         {...props}
       />
+      {description && <FieldDescription>{description}</FieldDescription>}
       {isInvalid && <FieldError errors={field.state.meta.errors} />}
     </Field>
   )
