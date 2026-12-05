@@ -2,8 +2,8 @@ import { Separator } from "@workspace/ui/components/separator"
 import { SidebarTrigger } from "@workspace/ui/components/sidebar"
 import { cn } from "cn"
 import React from "react"
-import { AssistantTrigger } from "./assistant/assistant-trigger"
-import { NavBreadcrumb } from "./nav-breadcrumb"
+import { AssistantTrigger } from "@/components/assistant/assistant-trigger"
+import { NavBreadcrumb } from "@/components/nav-breadcrumb"
 
 // Every page renders its own header, so the assistant's button goes here to show up on all of
 // them. AppHeaderNav takes the full width, which keeps it and AppHeaderActions on the right.

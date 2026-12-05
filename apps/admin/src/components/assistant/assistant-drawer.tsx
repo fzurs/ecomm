@@ -1,5 +1,3 @@
-"use client"
-
 import { useQuery } from "@tanstack/react-query"
 import { assistantConversationsListOptions } from "@workspace/api-client/query"
 import {
@@ -20,7 +18,7 @@ import {
 import { Separator } from "@workspace/ui/components/separator"
 import { useIsMobile } from "@workspace/ui/hooks/use-mobile"
 import { HistoryIcon, Maximize2Icon, SquarePenIcon, XIcon } from "lucide-react"
-import Link from "next/link"
+import { Link } from "@tanstack/react-router"
 import { useState } from "react"
 import {
   AssistantChat,
@@ -30,9 +28,9 @@ import {
   AssistantChatInput,
   AssistantChatMessages,
   useAssistantChat,
-} from "./assistant-chat"
-import { AssistantConversations } from "./assistant-conversations"
-import { useAssistant } from "./assistant-provider"
+} from "@/components/assistant/assistant-chat"
+import { AssistantConversations } from "@/components/assistant/assistant-conversations"
+import { useAssistant } from "@/components/assistant/assistant-provider"
 
 export function AssistantDrawer() {
   const isMobile = useIsMobile()
@@ -93,11 +91,12 @@ export function AssistantDrawer() {
               <span className="sr-only">New conversation</span>
             </Button>
             <Link
-              href={
-                conversation === null
-                  ? "/assistant"
-                  : `/assistant/${conversation}`
-              }
+              {...(conversation === null
+                ? { to: "/assistant" }
+                : {
+                    to: "/assistant/$id",
+                    params: { id: String(conversation) },
+                  })}
               className={buttonVariants({ size: "icon-sm", variant: "ghost" })}
               title="Open in the assistant page"
               // The page shows the conversation: the drawer won't come back

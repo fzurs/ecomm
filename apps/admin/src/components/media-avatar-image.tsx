@@ -1,4 +1,3 @@
-"use client"
 import { AvatarImage } from "@workspace/ui/components/avatar"
 import type * as React from "react"
 

@@ -1,5 +1,3 @@
-"use client"
-
 import { TwoFactorSetup } from "@/components/two-factor"
 import { loginUrl, useLogout, useSession } from "@/hooks/use-auth"
 import { UserDetails } from "@workspace/api-client"
@@ -12,7 +10,7 @@ import {
   EmptyTitle,
 } from "@workspace/ui/components/empty"
 import { Spinner } from "@workspace/ui/components/spinner"
-import { useRouter } from "next/navigation"
+import { useRouter } from "@tanstack/react-router"
 import * as React from "react"
 
 /**
@@ -26,10 +24,12 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
 
   React.useEffect(() => {
     // E.g. the session expired with the page open: back here after logging in.
+    // The location is read, not subscribed to: while the router goes to /login
+    // this guard is still mounted, and a new location would send it again,
+    // with /login itself as `next`.
     if (status === "unauthenticated") {
-      router.replace(
-        loginUrl(window.location.pathname + window.location.search)
-      )
+      const { href } = router.state.location
+      router.navigate({ href: loginUrl(href), replace: true })
     }
   }, [status, router])
 

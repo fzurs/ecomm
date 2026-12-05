@@ -1,5 +1,3 @@
-"use client"
-
 import { Alert, AlertDescription } from "@workspace/ui/components/alert"
 import { Empty, EmptyHeader, EmptyTitle } from "@workspace/ui/components/empty"
 import { Bubble, BubbleContent } from "@workspace/ui/components/bubble"
@@ -21,11 +19,11 @@ import {
 } from "@workspace/ui/components/input-group"
 import { cn } from "cn"
 import { SendIcon, SquareIcon } from "lucide-react"
-import { usePathname } from "next/navigation"
+import { useLocation } from "@tanstack/react-router"
 import { createContext, useContext, useState } from "react"
-import { AssistantMarkdown } from "./assistant-markdown"
-import { AssistantSteps } from "./assistant-steps"
-import { useConversation } from "./use-conversation"
+import { AssistantMarkdown } from "@/components/assistant/assistant-markdown"
+import { AssistantSteps } from "@/components/assistant/assistant-steps"
+import { useConversation } from "@/components/assistant/use-conversation"
 
 const AssistantChatContext = createContext<ReturnType<
   typeof useConversation
@@ -204,7 +202,7 @@ function AssistantChatInput({
   ...props
 }: Omit<React.ComponentProps<"form">, "onSubmit">) {
   const { isStreaming, send, stop } = useAssistantChat()
-  const pathname = usePathname()
+  const { pathname } = useLocation()
   const [text, setText] = useState("")
 
   const submit = () => {

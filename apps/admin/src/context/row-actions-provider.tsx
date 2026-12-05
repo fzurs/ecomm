@@ -1,5 +1,3 @@
-"use client"
-
 import { createContext, useContext, useMemo, useState } from "react"
 
 export type RowAction = "edit" | "delete" | "view" | "invoice"

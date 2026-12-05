@@ -1,5 +1,3 @@
-"use client"
-
 import {
   GalleryVerticalEndIcon,
   HouseIcon,
@@ -28,16 +26,16 @@ import {
   SidebarRail,
   useSidebar,
 } from "@workspace/ui/components/sidebar"
-import Link from "next/link"
-import { AssistantIcon } from "./assistant/assistant-icon"
-import { useAssistant } from "./assistant/assistant-provider"
-import { NavUser } from "./nav-user"
+import { Link, useLocation } from "@tanstack/react-router"
+import type { FileRouteTypes } from "@/routeTree.gen"
+import { AssistantIcon } from "@/components/assistant/assistant-icon"
+import { useAssistant } from "@/components/assistant/assistant-provider"
+import { NavUser } from "@/components/nav-user"
 import { useSession } from "@/hooks/use-auth"
-import { usePathname } from "next/navigation"
 
 type NavItem = {
   title: string
-  url: string
+  url: FileRouteTypes["to"]
   icon: React.ComponentType
   // Shown only while the API has the assistant on (`assistant_enabled`).
   assistant?: boolean
@@ -82,7 +80,7 @@ const groups: { label: string | null; items: NavItem[] }[] = [
 ]
 
 export function AppSidebar() {
-  const pathname = usePathname()
+  const { pathname } = useLocation()
   // On mobile the sidebar is a sheet over the page, so navigating closes it.
   const { setOpenMobile } = useSidebar()
   const closeMobile = () => setOpenMobile(false)
@@ -95,7 +93,7 @@ export function AppSidebar() {
       <SidebarHeader className="h-(--header-height) border-b">
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton render={<Link href="/" />} onClick={closeMobile}>
+            <SidebarMenuButton render={<Link to="/" />} onClick={closeMobile}>
               <GalleryVerticalEndIcon />
               <span className="text-base font-semibold">Acme Inc.</span>
             </SidebarMenuButton>
@@ -122,7 +120,7 @@ export function AppSidebar() {
                       <SidebarMenuItem key={item.title}>
                         <SidebarMenuButton
                           isActive={isActive}
-                          render={<Link href={item.url} />}
+                          render={<Link to={item.url} />}
                           onClick={closeMobile}
                         >
                           <item.icon />

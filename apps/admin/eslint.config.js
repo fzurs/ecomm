@@ -1,7 +1,8 @@
-import { nextJsConfig } from "@workspace/eslint-config/next-js"
+import { config } from "@workspace/eslint-config/react-internal"
 
 /** @type {import("eslint").Linter.Config} */
 export default [
-  ...nextJsConfig,
+  { ignores: ["dist/**", "src/routeTree.gen.ts"] },
+  ...config,
   { rules: { "react/no-children-prop": ["error", { allowFunctions: true }] } },
 ]

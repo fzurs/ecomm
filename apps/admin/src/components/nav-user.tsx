@@ -1,5 +1,3 @@
-"use client"
-
 import { useLogout } from "@/hooks/use-auth"
 import { UserDetails } from "@workspace/api-client"
 
@@ -21,7 +19,7 @@ import {
   useSidebar,
 } from "@workspace/ui/components/sidebar"
 import { EllipsisVerticalIcon, LogOutIcon, ShieldCheckIcon } from "lucide-react"
-import Link from "next/link"
+import { Link } from "@tanstack/react-router"
 
 export function NavUser({ user }: { user: UserDetails }) {
   const { isMobile } = useSidebar()
@@ -63,7 +61,7 @@ export function NavUser({ user }: { user: UserDetails }) {
               <ModeToggle className="shrink-0" />
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
-            <DropdownMenuItem render={<Link href="/account/security" />}>
+            <DropdownMenuItem render={<Link to="/account/security" />}>
               <ShieldCheckIcon />
               Security
             </DropdownMenuItem>

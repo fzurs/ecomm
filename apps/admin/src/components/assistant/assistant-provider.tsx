@@ -1,9 +1,7 @@
-"use client"
-
-import { usePathname } from "next/navigation"
+import { useLocation } from "@tanstack/react-router"
 import { createContext, useContext, useEffect, useState } from "react"
 import { useSession } from "@/hooks/use-auth"
-import { AssistantDrawer } from "./assistant-drawer"
+import { AssistantDrawer } from "@/components/assistant/assistant-drawer"
 
 type AssistantContextValue = {
   // Off in production unless the API turns it on (`assistant_enabled`).
@@ -35,7 +33,7 @@ export function AssistantProvider({ children }: { children: React.ReactNode }) {
   const [isOpen, setOpen] = useState(false)
   const [conversation, setConversation] = useState<number | null>(null)
   // The assistant's pages are the chat already: no panel on top of them.
-  const isAssistantPage = usePathname().startsWith("/assistant")
+  const isAssistantPage = useLocation().pathname.startsWith("/assistant")
   const isEnabled = useSession().user?.assistant_enabled ?? false
 
   useEffect(() => {

@@ -17,7 +17,7 @@ import {
   TagIcon,
   UsersRoundIcon,
 } from "lucide-react"
-import type { ReplyStep } from "./use-conversation"
+import type { ReplyStep } from "@/components/assistant/use-conversation"
 
 type Tool = { icon: LucideIcon; running: string; done: string; failed: string }
 

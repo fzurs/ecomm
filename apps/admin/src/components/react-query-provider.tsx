@@ -1,5 +1,3 @@
-"use client"
-
 import {
   hashKey,
   MutationCache,
@@ -7,7 +5,6 @@ import {
   QueryClient,
   QueryClientProvider,
 } from "@tanstack/react-query"
-import { useState } from "react"
 import { isAuthError, sessionQueryKey } from "@/hooks/use-auth"
 import { getErrorStatus } from "@/lib/utils"
 
@@ -46,12 +43,14 @@ function createQueryClient() {
   return queryClient
 }
 
+/** The app's only one: the router's loaders (src/main.tsx) fill it too. */
+export const queryClient = createQueryClient()
+
 export function ReactQueryProvider({
   children,
 }: {
   children?: React.ReactNode
 }) {
-  const [queryClient] = useState(createQueryClient)
   return (
     <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
   )

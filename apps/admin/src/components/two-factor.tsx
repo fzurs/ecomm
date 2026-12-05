@@ -1,5 +1,3 @@
-"use client"
-
 import {
   useAddPasskey,
   useAuthenticators,
@@ -467,7 +465,6 @@ function TotpQrCode({ url }: { url: string }) {
   return (
     <div className="flex size-[196px] items-center justify-center rounded-lg bg-white p-2">
       {src ? (
-        // eslint-disable-next-line @next/next/no-img-element -- a data URL
         <img src={src} alt="QR code for your authenticator app" />
       ) : (
         <Spinner className="size-5 text-black" />

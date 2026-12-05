@@ -6,10 +6,11 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@workspace/ui/components/breadcrumb"
-import Link from "next/link"
+import { Link, type LinkOptions } from "@tanstack/react-router"
 import React from "react"
 
-type NavLink = { label: string; href: string }
+/** A parent page: its label and where it is, as `<Link>` takes it. */
+type NavLink = { label: string } & LinkOptions
 
 /**
  * `parents` are the links leading to the current `page`, in order. It stays on
@@ -25,11 +26,11 @@ function NavBreadcrumb({
   return (
     <Breadcrumb className="min-w-0">
       <BreadcrumbList className="flex-nowrap">
-        {parents.map((link) => (
-          <React.Fragment key={link.href}>
+        {parents.map(({ label, ...link }) => (
+          <React.Fragment key={label}>
             <BreadcrumbItem className="shrink-0">
-              <BreadcrumbLink render={<Link href={link.href} />}>
-                {link.label}
+              <BreadcrumbLink render={<Link {...link} />}>
+                {label}
               </BreadcrumbLink>
             </BreadcrumbItem>
             <BreadcrumbSeparator />

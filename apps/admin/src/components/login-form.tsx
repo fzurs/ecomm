@@ -1,4 +1,3 @@
-"use client"
 import { cn } from "cn"
 import { Button } from "@workspace/ui/components/button"
 import {

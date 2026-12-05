@@ -15,7 +15,7 @@
         "STORE_CONTACT_ADDRESS",
         "STORE_CONTACT_HOURS"
       ],
-      "outputs": [".next/**", "!.next/cache/**"]
+      "outputs": [".next/**", "!.next/cache/**", "dist/**"]
     },
     "lint": {
       "dependsOn": ["^lint"]

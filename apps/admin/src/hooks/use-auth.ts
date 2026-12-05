@@ -1,5 +1,3 @@
-"use client"
-
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { startAuthentication, startRegistration } from "@simplewebauthn/browser"
 import {
@@ -30,7 +28,7 @@ import {
   authUserRetrieveOptions,
   authUserRetrieveQueryKey,
 } from "@workspace/api-client/query"
-import { useRouter } from "next/navigation"
+import { useNavigate } from "@tanstack/react-router"
 import {
   creationOptionsJSON,
   pendingSecondFactor,
@@ -39,7 +37,7 @@ import {
 
 export const sessionQueryKey = authUserRetrieveQueryKey()
 
-/** /login, coming back to `path` after logging in (as `src/proxy.ts` does). */
+/** /login, coming back to `path` after logging in. */
 export function loginUrl(path: string) {
   return path === "/" ? "/login" : `/login?next=${encodeURIComponent(path)}`
 }
@@ -103,12 +101,12 @@ export function useCan(permission: string) {
  * they were going.
  */
 function useFinishLogin() {
-  const router = useRouter()
+  const navigate = useNavigate()
   const queryClient = useQueryClient()
 
   return () => {
     queryClient.clear()
-    router.replace(afterLoginPath())
+    navigate({ href: afterLoginPath(), replace: true })
   }
 }
 
@@ -370,13 +368,13 @@ export function useTotpDeactivate() {
  * the user is logged out anyway.
  */
 export function useLogout() {
-  const router = useRouter()
+  const navigate = useNavigate()
   const queryClient = useQueryClient()
 
   return useMutation({
     ...deleteAllauthBrowserV1AuthSessionMutation(),
     onSettled: () => {
-      router.replace("/login")
+      navigate({ to: "/login", replace: true })
       queryClient.clear()
     },
   })

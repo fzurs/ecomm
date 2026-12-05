@@ -1,5 +1,5 @@
 {
-  "extends": "@workspace/typescript-config/nextjs.json",
+  "extends": "@workspace/typescript-config/vite.json",
   "compilerOptions": {
     "paths": {
       "@/*": ["./src/*"],
@@ -25,15 +25,8 @@
       "@workspace/api-client/allauth/zod": [
         "../../packages/api-client/src/allauth/zod.gen.ts"
       ]
-    },
-    "plugins": [{ "name": "next" }]
+    }
   },
-  "include": [
-    "next-env.d.ts",
-    "next.config.ts",
-    "**/*.ts",
-    "**/*.tsx",
-    ".next/types/**/*.ts"
-  ],
-  "exclude": ["node_modules"]
+  "include": ["src", "vite.config.ts"],
+  "exclude": ["node_modules", "dist"]
 }

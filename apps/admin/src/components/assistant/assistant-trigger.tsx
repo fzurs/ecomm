@@ -1,13 +1,11 @@
-"use client"
-
 import { Button } from "@workspace/ui/components/button"
-import { usePathname } from "next/navigation"
-import { AssistantIcon } from "./assistant-icon"
-import { useAssistant } from "./assistant-provider"
+import { useLocation } from "@tanstack/react-router"
+import { AssistantIcon } from "@/components/assistant/assistant-icon"
+import { useAssistant } from "@/components/assistant/assistant-provider"
 
 export function AssistantTrigger() {
   const { isEnabled, setOpen } = useAssistant()
-  const pathname = usePathname()
+  const { pathname } = useLocation()
   // The assistant page already shows the conversation.
   if (!isEnabled || pathname.startsWith("/assistant")) return null
   return (

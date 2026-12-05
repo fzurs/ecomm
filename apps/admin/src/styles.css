@@ -1,0 +1,7 @@
+@import "@fontsource-variable/inter";
+@import "@workspace/ui/globals.css";
+
+/* The font globals.css's --font-sans uses (Next's next/font set it before). */
+:root {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+}
