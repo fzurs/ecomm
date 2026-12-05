@@ -29,6 +29,8 @@ Responder en español. Código e identificadores en inglés, como el resto del r
   sirve el admin, Postgres, Redis), imágenes en R2 y backups. Ver `deploy/README.md`. La imagen es
   `apps/api/Dockerfile` (contexto `apps/api`, más la raíz como contexto `repo` para el build del
   admin: `docker build --build-context repo=. apps/api`). El CI está en `.github/workflows/ci.yml`.
+  Dependabot (`.github/dependabot.yml`) abre un PR agrupado por ecosistema y semana; no actualiza las
+  imágenes de `services` del CI: al subir Postgres o Redis en `deploy/compose.yml`, subirlas también ahí.
 
 ## Comandos (desde la raíz)
 - `pnpm dev` — todas las apps; `pnpm --filter admin dev` para una sola
@@ -49,6 +51,8 @@ Todo cambio en models/serializers/views que afecte a la API tiene que seguirse d
 3. `pnpm typecheck` — corregir lo que se rompa en admin/web
 
 Nunca editar a mano `packages/api-client/src/**/*.gen.ts`. La skill `/regen-api` corre este flujo.
+El job `api-client` del CI regenera el cliente y falla si difiere de lo commiteado: el cambio de la
+API y el cliente regenerado van en el mismo commit.
 
 ## Secretos y datos personales
 - `apps/api/certs/` (certificado/clave de ARCA), `apps/api/.env`, `db.env` y `apps/api/media/` son

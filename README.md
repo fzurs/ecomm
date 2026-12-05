@@ -102,6 +102,8 @@ Después de cambiar modelos, serializers o vistas, regenerá el cliente:
 pnpm generate:schema && pnpm generate:api && pnpm typecheck
 ```
 
+El CI falla si el cliente commiteado no coincide con el que genera la API.
+
 Los tests de la API usan un WSFE falso. `ARCAHomologacionTests` emite comprobantes reales en
 homologación y solo corre con `ARCA_INTEGRATION_TESTS=1`.
 
