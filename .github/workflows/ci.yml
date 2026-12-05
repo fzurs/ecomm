@@ -74,6 +74,38 @@ jobs:
       # Vite: the build Django serves in production (apps/api/Dockerfile).
       - run: pnpm --filter admin build
 
+  # The committed client has to be what the API generates (CLAUDE.md: the API contract's flow):
+  # otherwise the frontends typecheck against a stale one.
+  api-client:
+    runs-on: ubuntu-latest
+    env:
+      # As in the api job: no ARCA certificate to read it from. Fictitious.
+      ARCA_CUIT: "20123456786"
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: apps/api/requirements.txt
+      - run: pip install -r apps/api/requirements.txt
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Neither needs Postgres or Redis: the schema comes from the code alone.
+      - run: pnpm generate:schema
+      - run: pnpm generate:api
+      - name: Client up to date
+        run: |
+          git add --intent-to-add packages/api-client/src
+          git diff --exit-code --stat packages/api-client/src || {
+            echo "::error::packages/api-client is out of date: run pnpm generate:schema && pnpm generate:api"
+            exit 1
+          }
+
   images:
     runs-on: ubuntu-latest
     steps:
