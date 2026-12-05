@@ -65,7 +65,9 @@ SPA sin servidor propio. `pnpm --filter admin dev` levanta Vite en `:3001`; `bui
 
 ## Páginas de listado
 - Estado en la URL con `nuqs` (`useQueryState`, `parseAs*`; adapter de TanStack Router en
-  `routes/__root.tsx`). `vite.config.ts` deduplica `nuqs`, React y TanStack Query: si no,
+  `routes/__root.tsx`). El router deja los search params como strings (`parseSearch` /
+  `stringifySearch` en `src/main.tsx`): con el parseo JSON por defecto, el adapter rompe los
+  params JSON como `?filters=`. `vite.config.ts` deduplica `nuqs`, React y TanStack Query: si no,
   `@workspace/data-table` usa su propia copia y no ve el adapter.
 - Hooks compartidos en `src/hooks/`: `usePagination`, `useOrdering`, `useFilters`, `useDebounce`,
   `useSearch` (param `search` de la URL; al cambiar vuelve a la página 1).
