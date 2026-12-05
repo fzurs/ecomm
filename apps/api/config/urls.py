@@ -1,13 +1,13 @@
 from urllib.parse import urlsplit
 
 from django.contrib import admin
-from django.urls import path, include
+from django.urls import include, path, re_path
 from django.conf import settings
 from django.conf.urls.static import static
 from django.http import Http404
 
 from accounts.admin_site import MFAAdminSite
-from config.views import health
+from config.views import admin_spa, health
 
 
 def no_provider_redirect(request):
@@ -48,3 +48,7 @@ if settings.DJANGO_ADMIN_URL:
 # path of MEDIA_URL: static() serves nothing for an absolute URL.
 if settings.DEBUG:
     urlpatterns += static(urlsplit(settings.MEDIA_URL).path, document_root=settings.MEDIA_ROOT)
+
+# Last: every other path is a page of the admin (ADMIN_DIST_DIR; 404 without it, as in development).
+# Not /api/ nor /static/: a missing endpoint or file stays a 404, not the admin's HTML.
+urlpatterns.append(re_path(r'^(?!api/|static/)(?P<path>.*)$', admin_spa, name='admin-spa'))

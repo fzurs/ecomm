@@ -1,4 +1,22 @@
-# The API in production (docs/production.md, deploy/compose.yml). Build context: apps/api.
+# The API in production (docs/production.md, deploy/compose.yml), serving the admin's build too.
+# Build context: apps/api, plus the repo's root as the context `repo` (the admin uses packages/*):
+#   docker build --build-context repo=. apps/api
+
+# The admin (apps/admin, Vite): only it and the packages it uses, with their slice of the lockfile.
+FROM node:24-slim AS admin-base
+RUN corepack enable
+
+FROM admin-base AS admin-prune
+WORKDIR /repo
+COPY --from=repo . .
+RUN pnpm dlx turbo@2.5.8 prune admin --docker
+
+FROM admin-base AS admin
+WORKDIR /repo
+COPY --from=admin-prune /repo/out/json/ .
+RUN pnpm install --frozen-lockfile
+COPY --from=admin-prune /repo/out/full/ .
+RUN pnpm --filter admin build
 
 FROM python:3.14-slim AS build
 # arca-client is installed from GitHub (requirements.txt).
@@ -16,6 +34,8 @@ RUN --mount=type=bind,from=build,source=/wheels,target=/wheels \
 RUN useradd --system --uid 10001 --create-home --home-dir /app app
 WORKDIR /app
 COPY --chown=app:app . .
+# Served by Django: WhiteNoise its files, config.views.admin_spa its page (ADMIN_DIST_DIR).
+COPY --from=admin /repo/apps/admin/dist /app/admin_dist
 USER app
 EXPOSE 8000
 # collectstatic on start: prod.py needs the server's environment. Then gunicorn, with room for

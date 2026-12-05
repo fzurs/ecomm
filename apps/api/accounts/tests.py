@@ -332,6 +332,12 @@ class PasskeyTests(AllauthMixin, APITestCase):
         rp = self.creation_options(**{'Host': 'api.internal', 'X-Forwarded-Host': 'sitio-malo.example'})['rp']
         self.assertEqual(rp['id'], 'api.internal')
 
+    @override_settings(FRONTEND_ORIGINS=['https://admin.example.com'], ALLOWED_HOSTS=['testserver', 'admin.example.com'])
+    def test_straight_to_django_the_domain_is_the_request_host(self):
+        # Production: Django serves the admin on its own domain, with nothing forwarding.
+        rp = self.creation_options(**{'Host': 'admin.example.com'})['rp']
+        self.assertEqual(rp['id'], 'admin.example.com')
+
     def test_adding_one_needs_the_password_again(self):
         self.login()
         response = self.client.get(f'{ALLAUTH}/account/authenticators/webauthn')

@@ -79,9 +79,10 @@ class SocialAccountAdapter(DefaultSocialAccountAdapter):
 
 
 def frontend_host(request) -> str | None:
-    """The frontend's host the request came through: Next's rewrite of /api sends it as
-    X-Forwarded-Host. Only a host of FRONTEND_ORIGINS counts, so a request straight to the API
-    can't pick it."""
+    """The frontend's host the request came through, when something forwards it: the store's
+    Next rewrite of /api (and Vite's dev server for the admin) send it as X-Forwarded-Host. Only a
+    host of FRONTEND_ORIGINS counts, so a request straight to the API can't pick it. None when
+    the request comes straight to Django, as the admin's in production: its own host is right."""
     forwarded = request.headers.get('X-Forwarded-Host', '').split(',')[0].strip()
     host = forwarded.partition(':')[0]
     trusted = {urlparse(origin).hostname for origin in settings.FRONTEND_ORIGINS}

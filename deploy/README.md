@@ -6,18 +6,20 @@ no tienen validez fiscal, y para facturar de verdad se arranca con la base vací
 [`docs/production.md`](../docs/production.md). Acá está cómo se arma la infraestructura.
 
 ```
-navegador ──HTTPS──> Cloudflare (Access) ──Tunnel──> cloudflared ──> admin (Next, :3000)
-                                                                        │ /api/* (rewrite)
-                                                                        ▼
-                                             Postgres, Redis <── api (gunicorn, :8000) ──> ARCA
-                                                                        │
+navegador ──HTTPS──> Cloudflare (Access) ──Tunnel──> cloudflared ──> api (gunicorn, :8000)
+                                                                     el admin (/, /assets/*)
+                                                                     y la API (/api/*)
+                                             Postgres, Redis <──────────┘ │ └──> ARCA
+                                                                          ▼
                                                         R2 (media.<dominio>, imágenes)
 ```
 
-- El VPS no abre puertos web: cloudflared sale hacia Cloudflare y publica solo el admin.
-- La API no tiene hostname público. El admin le habla por la red de Docker
-  (`API_URL=http://api:8000`, fijado en el build).
-- Las imágenes van a un bucket R2 público. El admin las muestra con next/image.
+- El VPS no abre puertos web: cloudflared sale hacia Cloudflare y publica solo `admin.<dominio>`.
+- Django sirve el admin: la imagen de `api` trae su build (Vite, `apps/admin/dist`), WhiteNoise
+  manda sus archivos y `config.views.admin_spa` su página para cualquier ruta que no sea `/api/`.
+  El admin y la API son el mismo origen sin ningún proxy en el medio.
+- Las imágenes van a un bucket R2 público. El admin muestra las miniaturas que genera Django
+  (`image_thumbnail`).
 - Archivos de este directorio:
 
   | Archivo | Para qué |
@@ -49,7 +51,7 @@ navegador ──HTTPS──> Cloudflare (Access) ──Tunnel──> cloudflared
      - Un token propio, también *Object Read & Write* solo sobre este bucket.
 4. **Tunnel** (*Zero Trust > Networks > Tunnels*):
    - Crear uno de tipo *Cloudflared* y copiar su token a `cloudflared.env`.
-   - En *Public hostnames*: `admin.<dominio>` → servicio `HTTP` → `admin:3000`.
+   - En *Public hostnames*: `admin.<dominio>` → servicio `HTTP` → `api:8000`.
 5. **Access** (*Zero Trust > Access > Applications*, gratis hasta 50 usuarios):
    - Una *Self-hosted application* sobre `admin.<dominio>`.
    - Política *Allow*: los emails del staff, con *One-time PIN* (o Google).
@@ -80,10 +82,8 @@ Ubuntu 24.04 LTS, 2 vCPU y 4 GB de RAM.
    Las claves nuevas se generan con
    `python3 -c "import secrets; print(secrets.token_urlsafe(50))"`.
 
-   `compose.env` tiene las variables del build del admin:
-   ```
-   MEDIA_URL=https://media.<dominio>/
-   ```
+   `compose.env` es para variables de Compose. Hoy no hace falta ninguna (el admin se buildea sin
+   variables), pero `deploy.sh` y los comandos de acá lo pasan siempre: crearlo vacío.
 
    `db.env`:
    ```
@@ -95,7 +95,7 @@ Ubuntu 24.04 LTS, 2 vCPU y 4 GB de RAM.
    ```
    SECRET_KEY=<clave nueva>
    STORE_ENABLED=false
-   ALLOWED_HOSTS=api
+   ALLOWED_HOSTS=admin.<dominio>,api
    FRONTEND_ORIGINS=https://admin.<dominio>
    SECURE_PROXY_SSL_HEADER=true
    DATABASE_URL=postgres://ecomm:<ECOMM_DB_PASSWORD>@db:5432/ecomm
@@ -120,8 +120,9 @@ Ubuntu 24.04 LTS, 2 vCPU y 4 GB de RAM.
    WEB_CONCURRENCY=2                    # workers de gunicorn (3 si se omite); 2 en un servidor de 1 GB
    ```
    Notas sobre `api.env`:
-   - `ALLOWED_HOSTS=api`: el rewrite del admin llega a Django con el host de `API_URL`.
-   - `SECURE_PROXY_SSL_HEADER=true`: el `X-Forwarded-Proto: https` de Cloudflare pasa por Next.
+   - `ALLOWED_HOSTS=admin.<dominio>,api`: el admin llega con su dominio (cloudflared no cambia el
+     `Host`); `api` es el del healthcheck y la red de Docker.
+   - `SECURE_PROXY_SSL_HEADER=true`: cloudflared manda el `X-Forwarded-Proto: https` de Cloudflare.
 
    `cloudflared.env`:
    ```
@@ -295,3 +296,17 @@ servicio). Para leerlos: `docker compose ... logs api`.
 
 Los loggers que importan son `audit` (logins, 2FA, operadores) y `billing` (autorizaciones de
 ARCA).
+
+## Migrar un servidor con el admin en Next (una vez)
+
+Hasta diciembre de 2026 el admin era un contenedor de Next (`admin:3000`) que reenviaba `/api` a
+Django. Ahora lo sirve Django. En un servidor que ya tenía el deploy anterior:
+
+1. En `api.env`, `ALLOWED_HOSTS=admin.<dominio>,api`.
+2. `deploy.sh`: construye la imagen de `api` con el admin adentro, y `--remove-orphans` baja el
+   contenedor `admin`. El volumen `ecomm_admin-images` queda huérfano: `docker volume rm
+   ecomm_admin-images`.
+3. En el tunnel, el hostname `admin.<dominio>` pasa de `admin:3000` a `api:8000`. Access, el Bypass
+   de `/api/health/` y el monitor no cambian. Las passkeys siguen sirviendo: el dominio es el mismo.
+4. Las miniaturas de las imágenes que ya estaban: `compose exec api python manage.py
+   generate_thumbnails`.

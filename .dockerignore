@@ -1,7 +1,9 @@
-# The admin's build context (apps/admin/Dockerfile). Secrets and local files never go in.
+# The repo's root as a build context (`repo` in apps/api/Dockerfile, for the admin's build).
+# Secrets and local files never go in.
 **/node_modules
 **/.next
 **/.turbo
+**/dist
 **/.env
 **/.env.*
 !**/.env.example

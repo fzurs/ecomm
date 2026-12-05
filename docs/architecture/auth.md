@@ -7,37 +7,38 @@ Cómo se autentican el admin (`apps/admin`) y la tienda (`apps/web`) contra la A
 
 1. **Django es la única fuente de verdad** de usuarios, sesiones, MFA, permisos y, más adelante,
    carrito. En Next no hay librería de auth (Auth.js, Better Auth): duplicaría las sesiones.
-2. **Cada frontend es same-origin con la API.** Next reenvía `/api/*` a Django con un rewrite del
-   lado del servidor (`next.config.mjs`). El navegador solo ve el dominio de cada app, así que las
-   cookies de Django (`sessionid`, `csrftoken`) quedan en ese dominio:
+2. **Cada frontend es same-origin con la API**, que Django monta bajo `/api/`. En producción
+   Django sirve el admin (su build de Vite) en el mismo dominio; la tienda reenvía `/api/*` a
+   Django con un rewrite de Next (`next.config.mjs`), y en dev el admin con el proxy de Vite. El
+   navegador solo ve el dominio de cada app, así que las cookies de Django (`sessionid`,
+   `csrftoken`) quedan en ese dominio:
    - el CSRF funciona con cualquier dominio de deploy, porque el JS lee `csrftoken` de su propio
      origen;
    - las sesiones del staff (admin) y de los clientes (tienda) quedan separadas por dominio;
    - CORS no hace falta: `CORS_ALLOWED_ORIGINS` está vacío (la tienda hace fetch en su servidor,
      donde CORS no aplica).
-3. **`proxy.ts` solo hace chequeos optimistas**, como recomienda la guía de autenticación de
-   Next 16: mira si existe la cookie y redirige, sin consultar la API. La validación real
-   (sesión válida, staff, 2FA, permisos) la hace Django en cada request.
+3. **El `proxy.ts` de la tienda solo hace chequeos optimistas**, como recomienda la guía de
+   autenticación de Next 16: mira si existe la cookie y redirige, sin consultar la API. El admin
+   no tiene servidor propio: `AuthGuard` pregunta la sesión. La validación real (sesión válida,
+   staff, 2FA, permisos) la hace Django en cada request.
 4. **La sesión es la de Django**, con cookie y CSRF. DRF autentica la API con
    `SessionAuthentication`.
 
-## Fase 1 (hecha): admin same-origin + `proxy.ts`
+## Fase 1 (hecha): admin same-origin
 
-- `apps/admin/next.config.mjs`: `/api/:path*` → `API_URL/api/:path*` (variable del servidor de
-  Next, que no llega al navegador). Django monta la API bajo `/api/` (`config/urls.py`): el path es
-  el mismo del lado del navegador y del de Django.
-  - Hay dos reglas para conservar la barra final de DRF, y `skipTrailingSlashRedirect` evita que
-    Next redirija `/x/` a `/x`.
-  - Los rewrites se calculan en el build: si cambia `API_URL`, hay que volver a buildear.
+- Producción: Django sirve el admin (`apps/admin/dist`, copiado en la imagen de la API):
+  WhiteNoise sus archivos (`WHITENOISE_ROOT`, los de `/assets/` con cache inmutable) y
+  `config.views.admin_spa` su `index.html` para cualquier ruta que no sea `/api/` ni `/static/`
+  (sin cache). La API está bajo `/api/` (`config/urls.py`): mismo origen, sin proxy.
+- Desarrollo: el servidor de Vite (`apps/admin/vite.config.ts`) reenvía `/api` a Django (`API_URL`,
+  `http://localhost:8000` por defecto), con la barra final intacta y `X-Forwarded-Host`.
 - `apps/admin/src/lib/api-setup.ts`: `baseURL: "/api"`. El asistente (SSE) y el PDF de los
   comprobantes usan ese mismo `baseURL`.
-- `apps/admin/src/proxy.ts`: sin `sessionid`, cualquier ruta salvo `/login` redirige a
+- `AuthGuard` (`apps/admin/src/components/auth-guard.tsx`) pide la sesión: sin ella manda a
   `/login?next=<ruta>`, y después del login se vuelve ahí (`afterLoginPath` en `use-auth.ts`).
-  - `/login` no redirige a home aunque haya cookie: una cookie vencida haría un loop (el proxy
-    manda a home y `AuthGuard` devuelve a `/login`), y `sessionid` es HttpOnly, así que el
-    navegador no puede borrarla. La página de login verifica la sesión de verdad.
-- `AuthGuard` sigue resolviendo lo que necesita la API: sesión vencida (→ `/login?next=...`),
-  cuenta que no es staff y 2FA pendiente.
+  También resuelve la cuenta que no es staff y el 2FA pendiente. `sessionid` es HttpOnly: el
+  navegador no puede mirarla, así que no hay chequeo optimista antes de pedir la sesión.
+  - `/login` no redirige a home aunque haya sesión vieja: la página verifica la sesión de verdad.
 - **Media**: las URLs de imágenes que arma la API apuntan al host de Django, no pasan por `/api`.
   En producción, media tiene que servirse desde una URL pública (la de la API o un CDN con
   `MEDIA_URL` absoluta).
@@ -92,10 +93,11 @@ Reemplaza a dj-rest-auth y al 2FA propio con django-otp.
 - **Migración:** los usuarios con 2FA lo vuelven a configurar. Las tablas de django-otp quedan
   huérfanas en las bases que lo tuvieron y se pueden borrar a mano.
 - **Passkeys (WebAuthn)** como segundo factor, además del TOTP:
-  - Una passkey queda atada al dominio del navegador (el RP ID). Detrás del rewrite, allauth
-    leería el host de la API. `accounts.adapter.MFAAdapter` toma el host del frontend de
-    `X-Forwarded-Host`, que pone Next, y solo si está en `FRONTEND_ORIGINS`; un request directo a
-    la API no puede elegirlo.
+  - Una passkey queda atada al dominio del navegador (el RP ID). Detrás de un rewrite (el de la
+    tienda, el proxy de Vite en dev), allauth leería el host de la API.
+    `accounts.adapter.MFAAdapter` toma el host del frontend de `X-Forwarded-Host`, y solo si está
+    en `FRONTEND_ORIGINS`; un request directo a la API no puede elegirlo. El admin en producción
+    llega directo a Django con su dominio como `Host`, que es el correcto.
   - Si el dominio del admin cambia, las passkeys registradas dejan de servir: quedan el TOTP y
     los códigos de recuperación.
   - En el admin, `@simplewebauthn/browser` hace de puente con `navigator.credentials`. El desafío

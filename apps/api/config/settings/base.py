@@ -328,6 +328,11 @@ STATIC_URL = "static/"
 
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
+# The admin's build (apps/admin, Vite): in production Django serves it, on the admin's domain and
+# the same origin as /api/ (config.views.admin_spa, WHITENOISE_ROOT in prod.py). Empty in
+# development, where Vite's dev server serves the admin.
+ADMIN_DIST_DIR = Path(env("ADMIN_DIST_DIR")) if env("ADMIN_DIST_DIR", default="") else None
+
 MEDIA_ROOT = BASE_DIR / "media"
 
 # Absolute: the images' URLs are the same whoever asks (the store's server, the admin's /api, a

@@ -11,7 +11,7 @@ Cloudflare Tunnel, imágenes en R2) y su paso a paso están en [`deploy/README.m
   default de `wsgi.py`. Prod no arranca si falta alguna de estas variables:
   - `SECRET_KEY`: nueva, generada con
     `python -c "import secrets; print(secrets.token_urlsafe(50))"`. Nunca reusar la de dev.
-  - `ALLOWED_HOSTS`: el dominio de la API.
+  - `ALLOWED_HOSTS`: el dominio del admin (Django lo sirve) y el host interno de la API.
   - `DATABASE_URL`, `REDIS_URL` y `FRONTEND_ORIGINS` (los dominios del admin y la tienda, que
     Django acepta como orígenes de CSRF).
   - `ARCA_ENVIRONMENT=produccion`, `ARCA_CERTIFICATE_PATH` y `ARCA_PRIVATE_KEY_PATH`.
@@ -42,10 +42,13 @@ Cloudflare Tunnel, imágenes en R2) y su paso a paso están en [`deploy/README.m
 - [ ] **Chequeo**: `DJANGO_SETTINGS_MODULE=config.settings.prod python manage.py check --deploy`
   sin warnings, en el pipeline de deploy. El único silenciado es el preload de HSTS, que se activa
   a mano si se decide.
-- [ ] **Admin y tienda**: se buildean con `API_URL`, la URL con la que el servidor de Next llega
-  a Django. Los rewrites se calculan en el build: si cambia, hay que volver a buildear. La tienda
-  además lee el catálogo y la sesión desde su servidor con esa URL, y el build necesita la API
-  levantada (prerenderiza el catálogo).
+- [ ] **Admin**: es un build estático (Vite) que la imagen de la API trae y Django sirve
+  (`ADMIN_DIST_DIR`, `/app/admin_dist` por defecto; prod no arranca sin él). Mismo origen que
+  `/api/`, sin proxy ni variables de build.
+- [ ] **Tienda**: se buildea con `API_URL`, el origen con el que el servidor de Next llega a
+  Django (la API está bajo `/api/`). Los rewrites se calculan en el build: si cambia, hay que
+  volver a buildear. La tienda además lee el catálogo y la sesión desde su servidor con esa URL, y
+  el build necesita la API levantada (prerenderiza el catálogo).
   - Django recibe esos requests con el host de `API_URL`, que tiene que estar en `ALLOWED_HOSTS`.
   - El request tiene que llegar como HTTPS: o `API_URL` es la URL HTTPS de la API, o es una URL
     interna detrás de un proxy que manda `X-Forwarded-Proto` (`SECURE_PROXY_SSL_HEADER=true`). Si
@@ -58,11 +61,12 @@ Cloudflare Tunnel, imágenes en R2) y su paso a paso están en [`deploy/README.m
   `https://<host>/`, que la API exige en producción. No pasan por el `/api` de los frontends.
   - El bucket es público: las fotos de clientes llevan un nombre aleatorio
     (`orders.models.customer_image_path`), no el del cliente.
-  - La tienda y el admin se buildean con el mismo `MEDIA_URL`: `next/image` solo optimiza
-    imágenes de ahí (`images.remotePatterns`). El servidor de cada uno las baja y las achica, y
-    guarda el resultado en su `.next/cache/images`, que conviene que persista entre deploys.
-  - Si las sirve un CDN que ya las redimensiona, conviene un `loader` propio de `next/image`, así
-    no hace ese trabajo el servidor de Next.
+  - El admin muestra las miniaturas que Django genera al guardar cada imagen (`image_thumbnail`,
+    128×128 WebP). Después de migrar una base con imágenes previas: `manage.py generate_thumbnails`.
+  - La tienda se buildea con el mismo `MEDIA_URL`: `next/image` solo optimiza imágenes de ahí
+    (`images.remotePatterns`). Su servidor las baja y las achica, y guarda el resultado en
+    `.next/cache/images`, que conviene que persista entre deploys. Si las sirve un CDN que ya las
+    redimensiona, conviene un `loader` propio de `next/image`.
 - [ ] **Mercado Pago**: en la aplicación, los Webhooks de producción apuntan a
   `https://<tienda>/api/payments/webhooks/mercadopago/` con el evento "Pagos". Su clave secreta va
   en `MERCADOPAGO_WEBHOOK_SECRET`.

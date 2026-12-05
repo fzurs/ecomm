@@ -51,8 +51,11 @@ jobs:
           R2_BUCKET: ci
           R2_ACCESS_KEY_ID: ci
           R2_SECRET_ACCESS_KEY: ci
+          # The admin's build, as the image has it (the frontends job builds the real one).
+          ADMIN_DIST_DIR: ${{ runner.temp }}/admin_dist
         run: |
           touch "$ARCA_CERTIFICATE_PATH" "$ARCA_PRIVATE_KEY_PATH"
+          mkdir -p "$ADMIN_DIST_DIR" && touch "$ADMIN_DIST_DIR/index.html"
           SECRET_KEY=$(python -c "import secrets; print(secrets.token_urlsafe(50))") \
             python manage.py check --deploy --fail-level WARNING
 
@@ -68,18 +71,18 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm typecheck
+      # Vite: the build Django serves in production (apps/api/Dockerfile).
+      - run: pnpm --filter admin build
 
   images:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - run: docker build apps/api
-      - run: >-
-          docker build -f apps/admin/Dockerfile
-          --build-arg API_URL=http://api:8000 --build-arg MEDIA_URL=https://media.example.com/ .
+      # With the repo's root as `repo`: the image builds the admin too.
+      - run: docker build --build-context repo=. apps/api
       - run: docker build deploy/backup
       - name: Compose file
         run: |
           sudo mkdir -p /etc/ecomm
           sudo touch /etc/ecomm/{db,api,cloudflared,backup}.env
-          MEDIA_URL=https://media.example.com/ docker compose -f deploy/compose.yml config --quiet
+          docker compose -f deploy/compose.yml config --quiet

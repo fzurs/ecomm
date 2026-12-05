@@ -24,6 +24,10 @@
   frontends. El schema y la spec de allauth (`allauth_schema`) recortan ese prefijo
   (`SCHEMA_PATH_PREFIX_TRIM`, `servers: /api`), así las operaciones generadas no lo llevan. Los
   paths de abajo se citan sin él salvo `/api/health/`.
+- En producción Django sirve el admin (el build de Vite de `apps/admin`, en `ADMIN_DIST_DIR`):
+  WhiteNoise sus archivos (`WHITENOISE_ROOT` en `prod.py`) y `config.views.admin_spa` su página
+  para cualquier otra ruta (el último patrón de `config/urls.py`, que no toma `/api/` ni
+  `/static/`). En dev `ADMIN_DIST_DIR` está vacío y esas rutas dan 404: el admin lo sirve Vite.
 - `/api/health/` (`config/views.py`): base y caches, para el healthcheck de Docker y el monitor.
 - Caches: `default` es locmem en dev y tests, y Redis en prod (los rate limits de allauth valen
   para todos los workers); `arca` es Redis (los tickets de acceso se comparten entre workers).
@@ -78,9 +82,10 @@
     los tests que lo necesitan son `APITransactionTestCase`).
   - allauth pide reautenticación (la contraseña otra vez) para activar o desactivar el 2FA,
     aunque el login sea reciente (`MFA_REAUTHENTICATION_REQUIRED`).
-  - Una passkey queda atada al dominio del frontend, no al host de la API al que reenvía Next:
-    `accounts.adapter.MFAAdapter` toma el RP ID de `X-Forwarded-Host`, solo si es un host de
-    `FRONTEND_ORIGINS`. Agregar una passkey también marca la sesión como verificada.
+  - Una passkey queda atada al dominio del frontend, no al host de la API al que reenvía un
+    proxy (el rewrite de la tienda, Vite en dev): `accounts.adapter.MFAAdapter` toma el RP ID de
+    `X-Forwarded-Host`, solo si es un host de `FRONTEND_ORIGINS`; sin él (el admin en producción,
+    servido por Django) vale el `Host`. Agregar una passkey también marca la sesión como verificada.
   - Sus endpoints no salen de drf-spectacular: `manage.py allauth_schema` escribe su spec y el
     cliente se genera en `packages/api-client/src/allauth` (los dos con `pnpm generate:schema` y
     `generate:api`). En tests: `cache.clear()` antes (allauth guarda ahí los códigos usados y

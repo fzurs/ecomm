@@ -71,6 +71,21 @@ if _media.scheme != "https" or _media.path != "/":
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL")
 
 MIDDLEWARE = [MIDDLEWARE[0], "whitenoise.middleware.WhiteNoiseMiddleware", *MIDDLEWARE[1:]]
+
+# The admin (apps/admin's build, copied into the image by the Dockerfile): WhiteNoise serves its
+# files at the root (/assets/...), and config.views.admin_spa its page for every other route.
+ADMIN_DIST_DIR = Path(env("ADMIN_DIST_DIR", default="/app/admin_dist"))
+if not (ADMIN_DIST_DIR / "index.html").is_file():
+    raise ImproperlyConfigured(f"ADMIN_DIST_DIR: no admin build in {ADMIN_DIST_DIR}")
+WHITENOISE_ROOT = ADMIN_DIST_DIR
+
+
+def _hashed_asset(path, url):
+    # Vite names them by their content: a new build, new names.
+    return url.startswith("/assets/")
+
+
+WHITENOISE_IMMUTABLE_FILE_TEST = _hashed_asset
 STORAGES = {
     # Uploaded images (products, customers) in Cloudflare R2: the servers' disks don't keep them.
     # Their URLs are the bucket's public domain, without signatures.
