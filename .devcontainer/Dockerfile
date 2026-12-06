@@ -8,6 +8,6 @@ RUN --mount=type=cache,target=/root/.cache/pip \
    pip3 --disable-pip-version-check install -r /tmp/pip-tmp/requirements.txt \
    && rm -rf /tmp/pip-tmp
 
-# Pre-create the extensions dir so the named volume mounted there is owned by vscode, not root.
-RUN mkdir -p /home/vscode/.vscode-server/extensions \
-   && chown -R vscode:vscode /home/vscode/.vscode-server
+# Pre-create the dirs of the named volumes so they are owned by vscode, not root.
+RUN mkdir -p /home/vscode/.vscode-server/extensions /home/vscode/.claude \
+   && chown -R vscode:vscode /home/vscode/.vscode-server /home/vscode/.claude

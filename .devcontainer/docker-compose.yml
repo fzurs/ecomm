@@ -6,11 +6,17 @@ services:
       context: ..
       dockerfile: .devcontainer/Dockerfile
 
+    environment:
+      # Keeps .claude.json inside the persisted config dir instead of loose in $HOME.
+      CLAUDE_CONFIG_DIR: /home/vscode/.claude
+
     volumes:
       - ..:/workspace/ecomm
       - ../../arca-client:/workspace/arca-client:ro
       # Persists VS Code extensions across rebuilds.
       - vscode-extensions:/home/vscode/.vscode-server/extensions
+      # Persists Claude Code sessions, memory, login and settings across rebuilds.
+      - claude-config:/home/vscode/.claude
 
     # Overrides default command so things don't shut down after the process ends.
     command: sleep infinity
@@ -50,3 +56,4 @@ volumes:
   postgres-data:
   redis-data:
   vscode-extensions:
+  claude-config:
