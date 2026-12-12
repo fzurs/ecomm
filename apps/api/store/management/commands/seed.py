@@ -13,7 +13,7 @@ from django.utils import timezone
 from billing import services
 from billing.arca import issuer_cuit
 from billing.rules import InvoicingError
-from billing.models import Invoice, InvoiceSequenceLock
+from billing.models import Invoice
 from billing.purge import PurgeRefused, bypass_invoice_guard, purge_invoices
 from billing.sample import SAMPLE_POINT_OF_SALE, SampleWSFE
 from orders.models import Customer, Order, OrderItem
@@ -67,7 +67,6 @@ class Command(BaseCommand):
             raise CommandError(
                 f'{e} --reset would delete their orders. In homologacion, --purge-homologation '
                 'deletes them too.')
-        InvoiceSequenceLock.objects.filter(point_of_sale=SAMPLE_POINT_OF_SALE).delete()
         Payment.objects.all().delete()
         OrderItem.objects.all().delete()
         Order.objects.all().delete()

@@ -18,6 +18,11 @@ navegador ──HTTPS──> Cloudflare (Access) ──Tunnel──> cloudflared
 - Django sirve el admin: la imagen de `api` trae su build (Vite, `apps/admin/dist`), WhiteNoise
   manda sus archivos y `config.views.admin_spa` su página para cualquier ruta que no sea `/api/`.
   El admin y la API son el mismo origen sin ningún proxy en el medio.
+- El servicio `worker` (`manage.py db_worker`, misma imagen y entorno que `api`) corre las tareas
+  encoladas en Postgres: las emisiones a ARCA, su verificación y los mails que las esperan.
+  Ningún request llama a ARCA para emitir. Al pararlo termina la tarea en curso (hasta 10 min,
+  `stop_grace_period`); si muere a mitad de una emisión, el comprobante queda `unverified` y se
+  verifica solo.
 - Las imágenes van a un bucket R2 público. El admin muestra las miniaturas que genera Django
   (`image_thumbnail`).
 - Archivos de este directorio:

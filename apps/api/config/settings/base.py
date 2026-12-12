@@ -75,6 +75,8 @@ INSTALLED_APPS = [
     "auditlog",
     "django_filters",
     "drf_spectacular",
+    "django_tasks",
+    "django_tasks_db",
     "store",
     "orders",
     "shipping",
@@ -217,6 +219,17 @@ UNPAID_ORDER_HOURS = env.int("UNPAID_ORDER_HOURS", default=72)
 AUTO_INVOICE = env("AUTO_INVOICE", default="sample")
 if AUTO_INVOICE not in ("off", "sample", "arca"):
     raise environ.ImproperlyConfigured("AUTO_INVOICE must be off, sample or arca")
+
+# Background tasks (django-tasks, Django 6's django.tasks on 5.2): ARCA emissions and the emails
+# that wait for them. In dev and the tests they run right away, inside the request
+# (ImmediateBackend). prod.py queues them in Postgres for the `worker` service
+# (`manage.py db_worker`). To try the queue in dev: TASKS_BACKEND=django_tasks_db.DatabaseBackend
+# and `python manage.py db_worker` beside runserver.
+TASKS = {
+    "default": {
+        "BACKEND": env("TASKS_BACKEND", default="django_tasks.backends.immediate.ImmediateBackend"),
+    },
+}
 
 # Two-factor authentication (allauth.mfa): passkeys (WebAuthn) and an authenticator app, with
 # recovery codes. A passkey is tied to the frontend's domain (accounts.adapter.MFAAdapter).

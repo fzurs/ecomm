@@ -27,6 +27,7 @@ import {
 } from "@/features/orders/lib/order-invoice-status"
 import { isPaid } from "@/features/orders/lib/order-status"
 import { OrderInvoiceDialog } from "@/features/orders/components/order-invoice-dialog"
+import { settlingRefetchInterval } from "@/features/invoices/lib/invoice-status"
 
 /**
  * Always there, as the row action: it opens the invoice once there is one,
@@ -89,9 +90,15 @@ export function OrderInvoiceButton({
 
 /** The vouchers of the order (its invoice and notes), or what invoicing it needs. */
 export function OrderInvoices({ order }: { order: Order }) {
-  const { data } = useQuery(
-    invoicesListOptions({ query: { order: order.id, ordering: "created_at" } })
-  )
+  const { data } = useQuery({
+    ...invoicesListOptions({
+      query: { order: order.id, ordering: "created_at" },
+    }),
+    refetchInterval: (query) =>
+      settlingRefetchInterval(
+        ...(query.state.data?.results ?? []).map((v) => v.status)
+      ),
+  })
   const vouchers = data?.results ?? []
 
   if (vouchers.length === 0) {

@@ -39,6 +39,7 @@ import { OrderInvoiceRowDialog } from "@/features/orders/components/order-invoic
 import { OrderViewDrawer } from "@/features/orders/components/order-view-drawer"
 import { useOrderFilterOptions } from "@/features/orders/hooks/use-order-filter-options"
 import { orderFilterColumns } from "@/features/orders/lib/order-filters"
+import { settlingRefetchInterval } from "@/features/invoices/lib/invoice-status"
 
 export const Route = createFileRoute("/_admin/orders/")({
   component: OrdersPage,
@@ -91,6 +92,10 @@ function OrdersPage() {
   const { data } = useQuery({
     ...ordersListOptions({ query: activeFilters }),
     placeholderData: keepPreviousData,
+    refetchInterval: (query) =>
+      settlingRefetchInterval(
+        ...(query.state.data?.results ?? []).map((o) => o.invoice_status)
+      ),
   })
 
   const table = useDataTable({

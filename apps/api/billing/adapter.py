@@ -27,6 +27,8 @@ class ARCAElectronicInvoicingAdapter:
             **amounts.voucher_amounts(invoice.lines.all(), invoice.letter),
             'doc_nro': int(invoice.receptor_document_number or 0),
             'condicion_iva_receptor': CondicionIVAReceptor(invoice.receptor_vat_condition),
+            # Fixed when the worker took it: `verify` compares it with what ARCA has.
+            'fecha': invoice.issue_date,
         }
         # Factura A and its notes always go to a CUIT: arca-client doesn't take doc_tipo there.
         if invoice.letter != 'A':
@@ -52,10 +54,13 @@ class ARCAElectronicInvoicingAdapter:
             case VoucherType.DEBIT_NOTE_C:
                 return self.wsfe.create_debit_note_c(asociado=self.associated(invoice), **kwargs)
 
-    def get_voucher(self, invoice: Invoice) -> ComprobanteAutorizado | None:
-        """The voucher ARCA has with the invoice's number, if any. Emits nothing."""
-        return self.wsfe.get_voucher(
-            invoice.point_of_sale, CbteTipo(invoice.voucher_type), invoice.number)
+    def last_number(self, invoice: Invoice) -> int:
+        """The last number ARCA authorized for the invoice's point of sale and type. Emits nothing."""
+        return self.wsfe.last_voucher_number(invoice.point_of_sale, CbteTipo(invoice.voucher_type))
+
+    def get_voucher(self, invoice: Invoice, number: int) -> ComprobanteAutorizado | None:
+        """The voucher ARCA has with that number for the invoice's type, if any. Emits nothing."""
+        return self.wsfe.get_voucher(invoice.point_of_sale, CbteTipo(invoice.voucher_type), number)
 
     @staticmethod
     def associated(note: Invoice) -> ComprobanteAsociado:

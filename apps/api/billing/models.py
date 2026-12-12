@@ -65,7 +65,11 @@ class Invoice(models.Model):
     """Any ARCA voucher: invoice, credit note or debit note (see `VoucherType`)."""
 
     class Status(models.TextChoices):
+        # Saved and queued: the worker hasn't taken it yet (billing.services.submit).
         PENDING = 'pending', _('Pending')
+        # A worker took it and may have asked ARCA for its CAE. Like unverified, emitting it again
+        # could duplicate it: `watch` moves it to unverified if the worker died meanwhile.
+        SENDING = 'sending', _('Sending')
         AUTHORIZED = 'authorized', _('Authorized')
         # ARCA (or a local check) refused it, or it was never received: it can be emitted again.
         REJECTED = 'rejected', _('Rejected')
@@ -82,7 +86,12 @@ class Invoice(models.Model):
     voucher_type = models.PositiveSmallIntegerField(choices=VoucherType.choices)
     # Assigned by ARCA. Also set on an unverified voucher: the number it was emitted with.
     number = models.PositiveIntegerField(null=True, blank=True)
+    # Fixed (Argentina's date) when a worker takes it, and sent to ARCA: `verify` compares it.
     issue_date = models.DateField(null=True, blank=True)
+    # When a worker took it, and the last number ARCA had authorized for its type before asking
+    # for its CAE: `verify` looks for it after that one if its fate is unknown.
+    sending_started_at = models.DateTimeField(null=True, blank=True)
+    base_number = models.PositiveIntegerField(null=True, blank=True)
 
     # The receptor as it was invoiced, so later edits of the customer don't change it.
     receptor_name = models.CharField(max_length=255)
@@ -154,7 +163,12 @@ class Invoice(models.Model):
 
 
 # A voucher in these states exists, or may exist, in ARCA: a rejected one never existed.
-LIVE_STATUSES = [Invoice.Status.PENDING, Invoice.Status.AUTHORIZED, Invoice.Status.UNVERIFIED]
+LIVE_STATUSES = [
+    Invoice.Status.PENDING, Invoice.Status.SENDING, Invoice.Status.AUTHORIZED,
+    Invoice.Status.UNVERIFIED,
+]
+# Not settled yet: ARCA's answer, or the worker, is still to come.
+IN_FLIGHT_STATUSES = [Invoice.Status.PENDING, Invoice.Status.SENDING]
 
 # Where an order is in its invoicing: the status of its invoice, or not invoiced yet.
 ORDER_INVOICE_STATUSES = [('not_invoiced', _('Not invoiced')), *Invoice.Status.choices]
@@ -218,15 +232,6 @@ class InvoiceVat(models.Model):
 
     class Meta:
         ordering = ['rate']
-
-
-class InvoiceSequenceLock(models.Model):
-    point_of_sale = models.PositiveIntegerField(verbose_name=_('Point of Sale'))
-    voucher_type = models.PositiveSmallIntegerField(choices=VoucherType.choices)
-
-    class Meta:
-        constraints = [models.UniqueConstraint(
-            fields=['point_of_sale', 'voucher_type'], name='unique_invoice_sequence_lock')]
 
 
 def order_invoice_uncredited() -> models.Expression:

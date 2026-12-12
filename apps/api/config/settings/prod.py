@@ -47,6 +47,10 @@ AUTO_INVOICE = env("AUTO_INVOICE", default="arca")
 if AUTO_INVOICE == "sample":
     raise ImproperlyConfigured("AUTO_INVOICE=sample makes up vouchers: never in production")
 
+# Queued in Postgres and run by the `worker` service: an ARCA emission never runs inside a
+# request (billing.services.emit).
+TASKS = {"default": {"BACKEND": "django_tasks_db.DatabaseBackend"}}
+
 # The assistant sends customers' data to Anthropic (an international transfer, Ley 25.326): off
 # until the privacy policy declares it. See docs/production.md.
 ASSISTANT_ENABLED = env.bool("ASSISTANT_ENABLED", default=False)

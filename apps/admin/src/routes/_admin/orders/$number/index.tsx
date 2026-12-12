@@ -18,6 +18,7 @@ import {
   OrderInvoices,
 } from "@/features/orders/components/order-invoices"
 import { CalendarIcon } from "lucide-react"
+import { settlingRefetchInterval } from "@/features/invoices/lib/invoice-status"
 
 export const Route = createFileRoute("/_admin/orders/$number/")({
   loader: ({ context: { queryClient }, params }) =>
@@ -27,7 +28,11 @@ export const Route = createFileRoute("/_admin/orders/$number/")({
 
 function OrdersDetailsPage() {
   const params = Route.useParams()
-  const query = useSuspenseQuery(ordersRetrieveOptions({ path: params }))
+  const query = useSuspenseQuery({
+    ...ordersRetrieveOptions({ path: params }),
+    refetchInterval: (query) =>
+      settlingRefetchInterval(query.state.data?.invoice_status),
+  })
   const order = query.data
 
   return (

@@ -8,6 +8,7 @@ from types import SimpleNamespace
 from unittest import mock
 
 from arca_client import (
+    WSFE,
     AccessTicket,
     Alicuota,
     CbteTipo,
@@ -25,8 +26,8 @@ from django.contrib.admin.sites import site as admin_site
 from django.contrib.auth import get_user_model
 from django.core.cache.backends.locmem import LocMemCache
 from django.core.exceptions import ImproperlyConfigured
-from django.db import IntegrityError, transaction
-from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
+from django.db import DatabaseError, IntegrityError, transaction
+from django.test import RequestFactory, SimpleTestCase, TestCase, TransactionTestCase, override_settings
 from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APITestCase
@@ -272,13 +273,19 @@ class InvoiceAPITests(FixturesMixin, APITestCase):
         self.assertEqual(response.json()['arca_errors'], [])
         self.assertEqual(Invoice.objects.count(), 1)
 
-    def test_local_validation_error_rejects(self):
+    def test_value_error_is_verified_before_rejecting(self):
+        # arca-client also raises ValueError for what it validates before sending, but one that
+        # comes out of the call doesn't prove nothing reached ARCA: it's verified first.
         self.wsfe.error = ValueError('CUIT del receptor inválido')
 
         data = self.create(self.make_order()).json()
 
-        self.assertEqual(data['status'], 'rejected')
-        self.assertEqual(data['error_message'], 'CUIT del receptor inválido')
+        self.assertEqual(data['status'], 'unverified')
+        self.assertIn('ValueError', data['error_message'])
+        self.wsfe.error = None
+        response = self.client.post(reverse('invoice-verify', args=[data['id']]))
+        self.assertEqual(response.json()['status'], 'rejected')
+        self.assertIn('no record', response.json()['error_message'])
 
     def test_connection_drop_safe_to_retry_rejects(self):
         self.wsfe.error = WSFEConnectionError(
@@ -301,7 +308,8 @@ class InvoiceAPITests(FixturesMixin, APITestCase):
         invoice = Invoice.objects.get(pk=data['id'])
         lines = list(invoice.lines.all())
         self.wsfe.emit(CbteTipo.FACTURA_B, 1, **amounts.voucher_amounts(lines, 'B'), doc_tipo=DocTipo.CONSUMIDOR_FINAL,
-                       doc_nro=0, condicion_iva_receptor=CondicionIVAReceptor.CONSUMIDOR_FINAL)
+                       doc_nro=0, condicion_iva_receptor=CondicionIVAReceptor.CONSUMIDOR_FINAL,
+                       fecha=invoice.issue_date)
 
         response = self.client.post(reverse('invoice-verify', args=[data['id']]))
 
@@ -643,6 +651,170 @@ class OrderStatusLockTests(FixturesMixin, APITestCase):
         self.assertEqual(services.create_invoice(order).status, Invoice.Status.AUTHORIZED)
 
 
+DB_TASKS = override_settings(TASKS={'default': {'BACKEND': 'django_tasks_db.DatabaseBackend'}})
+
+
+class EmissionTests(FixturesMixin, TestCase):
+    """The worker's side (`services.emit`, `verify`, `watch`): each step saved before the next,
+    and a voucher whose fate is unknown is found in ARCA, never emitted again."""
+
+    def setUp(self):
+        self.wsfe = FakeWSFE()
+        patcher = mock.patch('billing.services.get_wsfe', return_value=self.wsfe)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def draft(self) -> Invoice:
+        """A pending invoice, saved and not emitted yet."""
+        return services.save_draft(*services.build_invoice(self.make_order()))
+
+    def in_arca(self, invoice, **changes):
+        """ARCA authorizes the invoice behind our back (its answer got lost)."""
+        invoice.refresh_from_db()
+        self.wsfe.emit(
+            CbteTipo(invoice.voucher_type), invoice.point_of_sale,
+            **amounts.voucher_amounts(list(invoice.lines.all()), invoice.letter),
+            doc_tipo=DocTipo(invoice.receptor_document_type),
+            doc_nro=int(invoice.receptor_document_number or 0),
+            condicion_iva_receptor=CondicionIVAReceptor(invoice.receptor_vat_condition),
+            **({'fecha': invoice.issue_date} | changes),
+        )
+
+    def lost(self) -> Invoice:
+        """Unverified: something unexpected failed after asking ARCA for the CAE."""
+        self.wsfe.error = RuntimeError('lost answer')
+        with self.assertLogs('billing.services', 'ERROR'):
+            invoice = services.emit(self.draft().pk)
+        self.wsfe.error = None
+        return invoice
+
+    @staticmethod
+    def queued(task):
+        from django_tasks_db.models import DBTaskResult
+
+        return DBTaskResult.objects.filter(task_path=f'billing.tasks.{task}')
+
+    @DB_TASKS
+    def test_the_request_queues_it_and_the_worker_emits_it(self):
+        invoice = services.create_invoice(self.make_order())
+
+        self.assertEqual(invoice.status, Invoice.Status.PENDING)
+        self.assertEqual(self.wsfe.calls, [])
+        task = self.queued('emit_invoice').get()
+        self.assertEqual(task.args_kwargs['args'], [invoice.pk])
+
+        invoice = services.emit(invoice.pk)
+
+        self.assertEqual((invoice.status, invoice.number, invoice.base_number), (Invoice.Status.AUTHORIZED, 1, 0))
+        self.assertEqual(self.wsfe.calls[0][1]['fecha'], invoice.issue_date)
+        # Its watch was queued before asking ARCA, for later.
+        watch = self.queued('watch_invoice').get()
+        self.assertEqual(watch.args_kwargs['args'], [invoice.pk, 0])
+        self.assertGreater(watch.run_after, invoice.sending_started_at)
+
+    def test_a_task_delivered_twice_emits_once(self):
+        invoice = self.draft()
+        services.emit(invoice.pk)
+        again = services.emit(invoice.pk)
+        self.assertEqual(len(self.wsfe.calls), 1)
+        self.assertEqual(again.status, Invoice.Status.AUTHORIZED)
+
+    def test_an_unexpected_error_leaves_it_unverified_until_found_in_arca(self):
+        invoice = self.lost()
+        self.assertEqual((invoice.status, invoice.number, invoice.base_number), (Invoice.Status.UNVERIFIED, None, 0))
+        with self.assertRaises(InvoicingError):
+            services.retry(invoice)
+
+        self.in_arca(invoice)
+        invoice = services.verify(invoice)
+
+        self.assertEqual((invoice.status, invoice.number), (Invoice.Status.AUTHORIZED, 1))
+
+    def test_verify_skips_the_numbers_of_other_invoices(self):
+        lost = self.lost()
+        # ARCA never got it: the next invoice, identical, took number 1.
+        later = services.emit(self.draft().pk)
+        self.assertEqual(later.number, 1)
+
+        lost = services.verify(lost)
+
+        self.assertEqual(lost.status, Invoice.Status.REJECTED)
+        self.assertIn('no record', lost.error_message)
+        self.assertIn('RuntimeError', lost.error_message)
+
+    def test_verify_compares_the_date(self):
+        invoice = self.lost()
+        self.in_arca(invoice, fecha=invoice.issue_date - timedelta(days=1))
+        self.assertEqual(services.verify(invoice).status, Invoice.Status.REJECTED)
+
+    def test_verify_concludes_nothing_while_arca_doesnt_answer(self):
+        invoice = self.lost()
+        with mock.patch.object(self.wsfe, 'last_voucher_number', side_effect=ConnectionError('down')), \
+                self.assertRaises(InvoicingError):
+            services.verify(invoice)
+        invoice.refresh_from_db()
+        self.assertEqual(invoice.status, Invoice.Status.UNVERIFIED)
+
+    def sending(self, minutes_ago) -> Invoice:
+        """Taken by a worker that asked for the CAE and saved nothing more."""
+        invoice = self.draft()
+        Invoice.objects.filter(pk=invoice.pk).update(
+            status=Invoice.Status.SENDING, base_number=0, issue_date=date(2026, 10, 26),
+            sending_started_at=datetime.now(timezone.utc) - timedelta(minutes=minutes_ago))
+        invoice.refresh_from_db()
+        return invoice
+
+    def test_watch_settles_a_voucher_whose_worker_died(self):
+        invoice = self.sending(minutes_ago=11)
+        self.in_arca(invoice)
+
+        with self.assertLogs('billing.services', 'ERROR'):
+            services.watch(invoice.pk)
+
+        invoice.refresh_from_db()
+        self.assertEqual((invoice.status, invoice.number), (Invoice.Status.AUTHORIZED, 1))
+
+    def test_watch_waits_while_the_worker_may_still_be_sending(self):
+        invoice = self.sending(minutes_ago=1)
+        services.watch(invoice.pk)
+        invoice.refresh_from_db()
+        self.assertEqual(invoice.status, Invoice.Status.SENDING)
+
+    @DB_TASKS
+    def test_watch_looks_again_later_until_it_settles(self):
+        invoice = self.lost()
+        with mock.patch.object(self.wsfe, 'last_voucher_number', side_effect=ConnectionError('down')), \
+                self.assertLogs('billing.services', 'WARNING'):
+            services.watch(invoice.pk, attempt=3)
+        # The first one, queued by its emission, and the next one.
+        watch = self.queued('watch_invoice').latest('enqueued_at')
+        self.assertEqual(watch.args_kwargs['args'], [invoice.pk, 4])
+        self.assertGreater(watch.run_after, datetime.now(timezone.utc) + timedelta(minutes=15))
+
+    def test_an_authorized_voucher_that_couldnt_be_saved_is_verified(self):
+        with mock.patch('billing.services.authorize', side_effect=DatabaseError('disk full')), \
+                self.assertLogs('billing.services', 'CRITICAL'):
+            invoice = services.emit(self.draft().pk)
+        self.assertEqual(invoice.status, Invoice.Status.SENDING)
+
+        Invoice.objects.filter(pk=invoice.pk).update(sending_started_at=datetime.now(timezone.utc) - timedelta(minutes=11))
+        with self.assertLogs('billing.services', 'ERROR'):
+            services.watch(invoice.pk)
+
+        invoice.refresh_from_db()
+        voucher = self.wsfe.vouchers[(invoice.point_of_sale, CbteTipo.FACTURA_B, 1)]
+        self.assertEqual((invoice.status, invoice.cae), (Invoice.Status.AUTHORIZED, voucher.cae))
+
+    def test_arca_is_never_asked_inside_a_transaction(self):
+        real = mock.create_autospec(WSFE, instance=True)
+        invoice = self.draft()
+        with self.assertRaises(RuntimeError):
+            services.emit(invoice.pk, real)
+        real.last_voucher_number.assert_not_called()
+        invoice.refresh_from_db()
+        self.assertEqual(invoice.status, Invoice.Status.PENDING)
+
+
 class DjangoTicketCacheTests(SimpleTestCase):
     def setUp(self):
         backend = LocMemCache("arca-tests", {})
@@ -717,9 +889,10 @@ class ARCAHomologacionGuardTests(SimpleTestCase):
     os.environ.get("ARCA_INTEGRATION_TESTS"), "Definir ARCA_INTEGRATION_TESTS=1 para usar ARCA"
 )
 @override_settings(MEDIA_ROOT=tempfile.mkdtemp(), **PDF_ISSUER)
-class ARCAHomologacionTests(FixturesMixin, TestCase):
+class ARCAHomologacionTests(FixturesMixin, TransactionTestCase):
     """Emite contra el ambiente de homologación de ARCA con el certificado configurado.
 
+    Sin la transacción de TestCase: ARCA nunca se consulta dentro de una (`services.emit`).
     Cada corrida consume numeración: 10 comprobantes (Factura B x2, Factura A y Factura C, más una
     Nota de Crédito y una de Débito de cada letra). Las consultas (`verify`) no emiten nada.
     """

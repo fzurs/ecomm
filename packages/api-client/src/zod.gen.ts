@@ -107,12 +107,14 @@ export const zInvoiceCreate = z.object({
 
 /**
  * * `pending` - Pending
+ * * `sending` - Sending
  * * `authorized` - Authorized
  * * `rejected` - Rejected
  * * `unverified` - Unverified
  */
 export const zInvoiceStatus = z.enum([
     'pending',
+    'sending',
     'authorized',
     'rejected',
     'unverified'
@@ -149,6 +151,7 @@ export const zNullEnum = z.unknown();
 /**
  * * `not_invoiced` - Not invoiced
  * * `pending` - Pending
+ * * `sending` - Sending
  * * `authorized` - Authorized
  * * `rejected` - Rejected
  * * `unverified` - Unverified
@@ -156,6 +159,7 @@ export const zNullEnum = z.unknown();
 export const zOrderInvoiceStatus = z.enum([
     'not_invoiced',
     'pending',
+    'sending',
     'authorized',
     'rejected',
     'unverified'
@@ -1619,12 +1623,14 @@ export const zInvoicesListQuery = z.object({
         'authorized',
         'pending',
         'rejected',
+        'sending',
         'unverified'
     ])).optional(),
     status__not: z.array(z.enum([
         'authorized',
         'pending',
         'rejected',
+        'sending',
         'unverified'
     ])).optional(),
     total_amount: z.number().optional(),
@@ -1754,6 +1760,7 @@ export const zOrdersListQuery = z.object({
         'not_invoiced',
         'pending',
         'rejected',
+        'sending',
         'to_invoice',
         'unverified'
     ])).optional(),
@@ -1762,6 +1769,7 @@ export const zOrdersListQuery = z.object({
         'not_invoiced',
         'pending',
         'rejected',
+        'sending',
         'to_invoice',
         'unverified'
     ])).optional(),

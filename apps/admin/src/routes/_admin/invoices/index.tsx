@@ -32,6 +32,7 @@ import { invoiceColumns } from "@/features/invoices/components/invoice-columns"
 import { InvoiceDeleteAlertDialog } from "@/features/invoices/components/invoice-delete-alert-dialog"
 import { InvoiceViewDrawer } from "@/features/invoices/components/invoice-view-drawer"
 import { invoiceFilterColumns } from "@/features/invoices/lib/invoice-filters"
+import { settlingRefetchInterval } from "@/features/invoices/lib/invoice-status"
 
 export const Route = createFileRoute("/_admin/invoices/")({
   component: InvoicesPage,
@@ -80,6 +81,10 @@ function InvoicesPage() {
   const { data } = useQuery({
     ...invoicesListOptions({ query: activeFilters }),
     placeholderData: keepPreviousData,
+    refetchInterval: (query) =>
+      settlingRefetchInterval(
+        ...(query.state.data?.results ?? []).map((v) => v.status)
+      ),
   })
 
   const table = useDataTable({ data, columns: invoiceColumns })

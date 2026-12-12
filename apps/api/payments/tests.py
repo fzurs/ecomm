@@ -14,8 +14,9 @@ from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APIClient, APITestCase
 
+from billing import services as billing_services
 from billing.models import Invoice
-from billing.sample import SAMPLE_POINT_OF_SALE
+from billing.sample import SAMPLE_POINT_OF_SALE, SampleWSFE
 from orders.models import Customer, Order
 from shipping.models import ShippingZone
 from store.models import Product
@@ -285,6 +286,77 @@ class RefundTests(PaymentTestCase):
         pending, _ = self.place_order(APIClient())
         with self.assertRaises(payments_services.PaymentError):
             payments_services.refund_order(pending)
+
+
+@override_settings(TASKS={'default': {'BACKEND': 'django_tasks_db.DatabaseBackend'}}, AUTO_INVOICE='arca', **ISSUER)
+class QueuedInvoicingTests(PaymentTestCase):
+    """As in production: the invoice and the mails go to the worker (tasks queued in Postgres)."""
+
+    def setUp(self):
+        super().setUp()
+        self.wsfe = SampleWSFE()
+        patcher = mock.patch('billing.services.get_wsfe', return_value=self.wsfe)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    @staticmethod
+    def queued(task_path):
+        from django_tasks_db.models import DBTaskResult
+
+        return DBTaskResult.objects.filter(task_path=task_path)
+
+    @staticmethod
+    def run_emissions():
+        """What the worker does with the queued emissions."""
+        for invoice in Invoice.objects.filter(status=Invoice.Status.PENDING):
+            billing_services.emit(invoice.pk)
+
+    def test_the_webhook_queues_the_invoice_and_the_mail_waits_for_it(self):
+        order, _ = self.place_order()
+        mail.outbox.clear()
+        self.notify(mp_payment(order))
+
+        self.assertEqual(order.invoices.get().status, Invoice.Status.PENDING)
+        self.assertEqual(self.wsfe.calls, [])
+        self.assertEqual(self.queued('billing.tasks.emit_invoice').count(), 1)
+        # The mail's task: the invoice is still on its way to ARCA, so it looks again later.
+        payments_services.payment_received(order.pk)
+        self.assertEqual(mail.outbox, [])
+        self.assertEqual(self.queued('payments.tasks.send_payment_received').count(), 2)
+
+        self.run_emissions()
+        payments_services.payment_received(order.pk, 1)
+
+        [message] = mail.outbox
+        self.assertEqual(message.attachments[0][2], 'application/pdf')
+
+    def test_after_a_while_the_mail_goes_without_the_invoice(self):
+        order, _ = self.place_order()
+        mail.outbox.clear()
+        self.notify(mp_payment(order))
+
+        payments_services.payment_received(order.pk, payments_services.PAYMENT_MAIL_LOOKS)
+
+        [message] = mail.outbox
+        self.assertEqual(message.attachments, [])
+
+    def test_a_refunded_order_is_cancelled_once_its_credit_note_is_authorized(self):
+        order, _ = self.place_order()
+        self.notify(mp_payment(order))
+        self.run_emissions()
+        with self.assertLogs('billing', 'WARNING'):
+            self.notify(mp_payment(order, status='refunded'))
+
+        order.refresh_from_db()
+        note = order.invoices.get(associated_invoice=None).notes.get()
+        self.assertEqual((order.status, note.status), (Order.Status.PAID, Invoice.Status.PENDING))
+        self.assertTrue(self.queued('payments.tasks.credit_refunded_order').exists())
+
+        self.run_emissions()
+        payments_services.credit_order(order.pk)
+
+        order.refresh_from_db()
+        self.assertEqual(order.status, Order.Status.CANCELLED)
 
 
 class MyOrderPaymentTests(PaymentTestCase):

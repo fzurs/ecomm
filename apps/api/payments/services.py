@@ -6,17 +6,16 @@ from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 from django.core.mail import EmailMessage
 from django.db import transaction
-from django.db.models import Max
 from django.template.loader import render_to_string
 from django.test.utils import override_settings
 from django.utils import timezone
+from django_tasks import default_task_backend
 
 from billing import services as billing
-from billing.arca import issuer_cuit
-from billing.models import Invoice
+from billing.models import IN_FLIGHT_STATUSES, Invoice
 from billing.pdf import invoice_pdf
 from billing.rules import InvoicingError
-from billing.sample import SAMPLE_POINT_OF_SALE, SampleWSFE
+from billing.sample import SAMPLE_POINT_OF_SALE, sample_wsfe
 from orders import services as orders
 from orders.models import Order
 
@@ -24,6 +23,9 @@ from . import gateway
 from .models import Payment
 
 logger = logging.getLogger("billing")
+
+# When a refunded order's credit note was queued, `credit_order` runs again after this long.
+CREDIT_ORDER_RECHECK = timedelta(minutes=2)
 
 
 class PaymentError(Exception):
@@ -98,17 +100,44 @@ def handle_notification(payment_id: str) -> Payment | None:
     return payment
 
 
+# The payment mail waits this long between looks for the invoice (on its way to ARCA), this many
+# times (ten minutes): then it goes without it.
+PAYMENT_MAIL_WAIT = timedelta(seconds=30)
+PAYMENT_MAIL_LOOKS = 20
+
+
 def after_payment(order_id: int):
-    """Invoices the paid order and tells the customer. A failure here (ARCA, the mail) doesn't
-    undo the payment: the invoice stays rejected or unverified for the admin, and
-    `invoice_paid_orders` tries the ones left without one."""
+    """Queues the invoice of the paid order and the mail to the customer. A failure here (ARCA,
+    the mail) doesn't undo the payment: the invoice stays rejected or unverified for the admin,
+    and `invoice_paid_orders` tries the ones left without one."""
+    from .tasks import send_payment_received
+
     try:
-        invoice = invoice_order(order_id)
+        invoice_order(order_id)
     except Exception:
         logger.exception("Couldn't invoice paid order #%s", order_id)
-        invoice = None
     try:
-        send_payment_received_email(Order.objects.get(pk=order_id), invoice)
+        send_payment_received.enqueue(order_id)
+    except Exception:
+        logger.exception("Couldn't queue the payment mail of order #%s", order_id)
+
+
+def payment_received(order_id: int, look: int = 0):
+    """The payment mail (task `send_payment_received`), with the invoice once ARCA authorized it.
+    While the invoice is on its way to ARCA it looks again later; after PAYMENT_MAIL_LOOKS, or
+    with the immediate backend (dev, tests: the invoice is settled already), it goes as it is."""
+    from .tasks import send_payment_received
+
+    order = Order.objects.get(pk=order_id)
+    invoice = order.invoices.filter(associated_invoice=None).exclude(
+        status=Invoice.Status.REJECTED).first()
+    if (invoice is not None and invoice.status in IN_FLIGHT_STATUSES
+            and look < PAYMENT_MAIL_LOOKS and default_task_backend.supports_defer):
+        send_payment_received.using(run_after=timezone.now() + PAYMENT_MAIL_WAIT).enqueue(
+            order_id, look + 1)
+        return
+    try:
+        send_payment_received_email(order, invoice)
     except Exception:
         logger.exception("Couldn't send the payment mail of order #%s", order_id)
 
@@ -170,6 +199,12 @@ def credit_order(order_id: int, restock=True) -> Invoice | None:
             if billing.credit_available(invoice) > 0:
                 logger.warning("Refunded order %s isn't fully credited: review it", order.number)
                 return note
+            if invoice.notes.exclude(status__in=[Invoice.Status.AUTHORIZED, Invoice.Status.REJECTED]).exists():
+                # A credit note is on its way to ARCA: the order is cancelled once it's authorized.
+                # This runs again in a while (and `invoice_paid_orders` keeps retrying).
+                if note is not None:
+                    schedule_credit_order(order.pk, restock)
+                return note
         orders.set_status(order, Order.Status.CANCELLED, restock=restock)
         logger.info("Refunded order %s cancelled", order.number)
         return note
@@ -187,17 +222,15 @@ def refund_order(order: Order) -> Payment:
     return payment
 
 
-def sample_wsfe() -> SampleWSFE:
-    """A SampleWSFE that numbers after the sample vouchers already in the database."""
-    try:
-        wsfe = SampleWSFE(cuit=issuer_cuit())
-    except ImproperlyConfigured:
-        wsfe = SampleWSFE()
-    last = (Invoice.objects.filter(point_of_sale=SAMPLE_POINT_OF_SALE)
-            .values_list("voucher_type").annotate(last=Max("number")))
-    for voucher_type, number in last:
-        wsfe.numbers[voucher_type] = number or 0
-    return wsfe
+def schedule_credit_order(order_id: int, restock: bool):
+    """`credit_order` again in a while, when its credit note has had time to be authorized. Not
+    with the immediate backend (dev, tests): there the note is settled already."""
+    if not default_task_backend.supports_defer:
+        return
+    from .tasks import credit_refunded_order
+
+    credit_refunded_order.using(run_after=timezone.now() + CREDIT_ORDER_RECHECK).enqueue(
+        order_id, restock)
 
 
 def send_payment_received_email(order: Order, invoice: Invoice | None):

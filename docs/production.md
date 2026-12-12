@@ -7,6 +7,11 @@ Cloudflare Tunnel, imágenes en R2) y su paso a paso están en [`deploy/README.m
 
 ## Antes del primer deploy
 
+- [ ] **Worker**: además de `gunicorn`, un proceso con `python manage.py db_worker` (mismo
+  entorno, settings y certificado de ARCA): emite los comprobantes. Sin él, las facturas quedan
+  `pending`. Al pararlo, darle tiempo a terminar la tarea en curso (SIGTERM y hasta 10 min).
+  Las tareas terminadas quedan en la base: `python manage.py prune_db_task_results` en el cron
+  (ej. diario) las borra.
 - [ ] **Settings**: el proceso corre `gunicorn config.wsgi` con `config.settings.prod`, que es el
   default de `wsgi.py`. Prod no arranca si falta alguna de estas variables:
   - `SECRET_KEY`: nueva, generada con

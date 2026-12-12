@@ -12,6 +12,7 @@ import { InvoiceStatusBadge } from "@/features/invoices/components/invoice-statu
 import { RelatedVouchers } from "@/features/invoices/components/related-vouchers"
 import { VoucherTypeBadge } from "@/features/invoices/components/voucher-type-badge"
 import { voucherName } from "@/features/invoices/lib/voucher-type"
+import { settlingRefetchInterval } from "@/features/invoices/lib/invoice-status"
 
 export const Route = createFileRoute("/_admin/invoices/$id/")({
   loader: ({ context: { queryClient }, params }) =>
@@ -23,9 +24,11 @@ export const Route = createFileRoute("/_admin/invoices/$id/")({
 
 function InvoiceDetailPage() {
   const params = Route.useParams()
-  const { data: invoice } = useSuspenseQuery(
-    invoicesRetrieveOptions({ path: { id: Number(params.id) } })
-  )
+  const { data: invoice } = useSuspenseQuery({
+    ...invoicesRetrieveOptions({ path: { id: Number(params.id) } }),
+    refetchInterval: (query) =>
+      settlingRefetchInterval(query.state.data?.status),
+  })
 
   return (
     <>

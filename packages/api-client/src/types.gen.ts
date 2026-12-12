@@ -277,11 +277,12 @@ export type InvoicePreview = {
 
 /**
  * * `pending` - Pending
+ * * `sending` - Sending
  * * `authorized` - Authorized
  * * `rejected` - Rejected
  * * `unverified` - Unverified
  */
-export type InvoiceStatus = 'pending' | 'authorized' | 'rejected' | 'unverified';
+export type InvoiceStatus = 'pending' | 'sending' | 'authorized' | 'rejected' | 'unverified';
 
 export type InvoiceSummary = {
     readonly id: number;
@@ -407,11 +408,12 @@ export type OrderCreate = {
 /**
  * * `not_invoiced` - Not invoiced
  * * `pending` - Pending
+ * * `sending` - Sending
  * * `authorized` - Authorized
  * * `rejected` - Rejected
  * * `unverified` - Unverified
  */
-export type OrderInvoiceStatus = 'not_invoiced' | 'pending' | 'authorized' | 'rejected' | 'unverified';
+export type OrderInvoiceStatus = 'not_invoiced' | 'pending' | 'sending' | 'authorized' | 'rejected' | 'unverified';
 
 export type OrderItem = {
     readonly id: number;
@@ -1917,18 +1919,20 @@ export type InvoicesListData = {
         search?: string;
         /**
          * * `pending` - Pending
+         * * `sending` - Sending
          * * `authorized` - Authorized
          * * `rejected` - Rejected
          * * `unverified` - Unverified
          */
-        status?: Array<'authorized' | 'pending' | 'rejected' | 'unverified'>;
+        status?: Array<'authorized' | 'pending' | 'rejected' | 'sending' | 'unverified'>;
         /**
          * * `pending` - Pending
+         * * `sending` - Sending
          * * `authorized` - Authorized
          * * `rejected` - Rejected
          * * `unverified` - Unverified
          */
-        status__not?: Array<'authorized' | 'pending' | 'rejected' | 'unverified'>;
+        status__not?: Array<'authorized' | 'pending' | 'rejected' | 'sending' | 'unverified'>;
         total_amount?: number;
         total_amount__gt?: number;
         total_amount__gte?: number;
@@ -2214,20 +2218,22 @@ export type OrdersListData = {
          * * `to_invoice` - To invoice
          * * `not_invoiced` - Not invoiced
          * * `pending` - Pending
+         * * `sending` - Sending
          * * `authorized` - Authorized
          * * `rejected` - Rejected
          * * `unverified` - Unverified
          */
-        invoice_status?: Array<'authorized' | 'not_invoiced' | 'pending' | 'rejected' | 'to_invoice' | 'unverified'>;
+        invoice_status?: Array<'authorized' | 'not_invoiced' | 'pending' | 'rejected' | 'sending' | 'to_invoice' | 'unverified'>;
         /**
          * * `to_invoice` - To invoice
          * * `not_invoiced` - Not invoiced
          * * `pending` - Pending
+         * * `sending` - Sending
          * * `authorized` - Authorized
          * * `rejected` - Rejected
          * * `unverified` - Unverified
          */
-        invoice_status__not?: Array<'authorized' | 'not_invoiced' | 'pending' | 'rejected' | 'to_invoice' | 'unverified'>;
+        invoice_status__not?: Array<'authorized' | 'not_invoiced' | 'pending' | 'rejected' | 'sending' | 'to_invoice' | 'unverified'>;
         /**
          * Number of results to return per page.
          */

@@ -23,6 +23,7 @@ import { InvoiceActions } from "@/features/invoices/components/invoice-actions"
 import { InvoiceDetails } from "@/features/invoices/components/invoice-details"
 import { InvoiceLinesTable } from "@/features/invoices/components/invoice-lines-table"
 import { InvoiceStatusBadge } from "@/features/invoices/components/invoice-status-badge"
+import { settlingRefetchInterval } from "@/features/invoices/lib/invoice-status"
 
 export function InvoiceViewDrawer() {
   const isMobile = useIsMobile()
@@ -40,9 +41,11 @@ export function InvoiceViewDrawer() {
 
 function InvoiceViewDrawerContent({ row }: { row: Invoice }) {
   // The detail query: an emission from the actions shows up here right away.
-  const { data: invoice } = useQuery(
-    invoicesRetrieveOptions({ path: { id: row.id } })
-  )
+  const { data: invoice } = useQuery({
+    ...invoicesRetrieveOptions({ path: { id: row.id } }),
+    refetchInterval: (query) =>
+      settlingRefetchInterval((query.state.data ?? row).status),
+  })
   const current = invoice ?? row
 
   return (

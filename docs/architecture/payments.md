@@ -34,8 +34,11 @@ factura sola en ARCA.
      (`select_for_update`) y `provider_payment_id` es único.
 5. **Aprobado**, por el total de la orden y en ARS: la orden pasa a `paid`. Después del commit,
    `after_payment`:
-   - **factura** la orden (`invoice_order`, que reusa `billing.services.create_invoice`);
-   - **le manda un mail al cliente** con el PDF de la factura, si quedó autorizada.
+   - **factura** la orden (`invoice_order`, que reusa `billing.services.create_invoice`): con
+     `arca` solo la guarda y la encola; la emite el worker (`manage.py db_worker`), nunca el
+     request del webhook;
+   - **encola el mail al cliente** (`payments.tasks.send_payment_received`): mientras la factura
+     está en camino lo reintenta cada 30 s; sale con el PDF si se autorizó, o sin él a los 10 min.
 
    Un monto o una moneda distintos no pagan la orden: queda un `logger.critical`.
 
@@ -46,7 +49,9 @@ factura sola en ARCA.
 - **`off`:** no factura; se hace a mano desde el admin.
 
 Un error de ARCA no deshace el pago: la factura queda `rejected` o `unverified`, como cuando se
-emite desde el admin, y se resuelve con los botones de siempre. El checkout valida que los datos
+emite desde el admin (el worker verifica solo los `unverified`). Un reintegro total cancela la
+orden cuando la nota de crédito queda autorizada: `credit_order` vuelve a correr en el worker (y
+`invoice_paid_orders` también lo reintenta), y se resuelve con los botones de siempre. El checkout valida que los datos
 del cliente alcancen para facturar (`billing.rules.receptor_for`), para no cobrar una orden que
 después no se pueda facturar.
 

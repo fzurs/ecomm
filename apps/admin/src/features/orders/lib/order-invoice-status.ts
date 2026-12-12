@@ -11,6 +11,7 @@ export const orderInvoiceStatuses: Record<
 > = {
   not_invoiced: { label: "Not invoiced", color: "gray" },
   pending: { label: "Pending", color: "amber" },
+  sending: { label: "Sending", color: "violet" },
   authorized: { label: "Authorized", color: "green" },
   rejected: { label: "Rejected", color: "red" },
   unverified: { label: "Unverified", color: "orange" },

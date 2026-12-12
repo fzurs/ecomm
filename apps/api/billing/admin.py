@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Invoice, InvoiceLine, InvoiceSequenceLock, InvoiceVat
+from .models import Invoice, InvoiceLine, InvoiceVat
 
 
 class ReadOnlyMixin:
@@ -31,4 +31,3 @@ class InvoiceAdmin(ReadOnlyMixin, admin.ModelAdmin):
     inlines = [InvoiceLineInline, InvoiceVatInline]
 
 
-admin.site.register(InvoiceSequenceLock)

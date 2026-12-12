@@ -68,6 +68,28 @@ services:
       retries: 3
     logging: *logging
 
+  # Runs the background tasks queued in Postgres (django-tasks): ARCA emissions, their
+  # verification and the mails that wait for them. Same image and environment as the api.
+  worker:
+    image: ecomm-api
+    restart: unless-stopped
+    command: ["python", "manage.py", "db_worker"]
+    env_file: /etc/ecomm/api.env
+    volumes:
+      - /etc/ecomm/arca:/run/arca:ro
+    # On `docker compose stop`/`up` it finishes the task in progress: an emission cut halfway
+    # would be left to verify. Longer than the worst emission (the library's timeouts).
+    stop_grace_period: 10m
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      api:
+        # The api's image: built (and its migrations run) with the api service.
+        condition: service_started
+    logging: *logging
+
   cloudflared:
     image: cloudflare/cloudflared:2026.10.7
     restart: unless-stopped

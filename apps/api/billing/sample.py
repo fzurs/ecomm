@@ -13,8 +13,12 @@ from arca_client import (
     WSFEError,
 )
 from arca_client.wsfe import Mensaje
+from django.core.exceptions import ImproperlyConfigured
+from django.db.models import Max
 
 from . import amounts
+from .arca import issuer_cuit
+from .models import Invoice
 
 # The seed's vouchers go to their own point of sale, so their made-up numbers never collide
 # with the ones ARCA assigns on the real one.
@@ -42,7 +46,7 @@ class SampleWSFE:
         self.errors = [Mensaje(10016, 'El numero o fecha del comprobante no se corresponde con el proximo a autorizar.')]
 
     def emit(self, tipo, punto_venta, *, neto=None, exento=0, no_gravado=0, importe_total=None,
-             doc_tipo=DocTipo.CUIT, doc_nro, condicion_iva_receptor, asociado=None):
+             doc_tipo=DocTipo.CUIT, doc_nro, condicion_iva_receptor, asociado=None, fecha=None):
         if self.error:
             raise self.error
         if self.fail == 'rejected':
@@ -60,7 +64,8 @@ class SampleWSFE:
         self.numbers[tipo] += 1
         numero = self.numbers[tipo]
         voucher = ComprobanteAutorizado(
-            cuit=self.cuit, punto_venta=punto_venta, tipo=tipo, numero=numero, fecha=self.today,
+            cuit=self.cuit, punto_venta=punto_venta, tipo=tipo, numero=numero,
+            fecha=fecha or self.today,
             importe_total=importe_total, cae=f'7{punto_venta:04d}{tipo:02d}{numero:07d}',
             cae_vencimiento=self.today + timedelta(days=10), concepto=Concepto.PRODUCTOS,
             doc_tipo=doc_tipo, doc_nro=doc_nro, condicion_iva_receptor=condicion_iva_receptor,
@@ -88,5 +93,21 @@ class SampleWSFE:
     create_debit_note_c = method('create_debit_note_c', CbteTipo.NOTA_DEBITO_C)
     del method
 
+    def last_voucher_number(self, punto_venta, tipo):
+        return self.numbers[tipo]
+
     def get_voucher(self, punto_venta, tipo, numero):
         return self.vouchers.get((punto_venta, tipo, numero))
+
+
+def sample_wsfe() -> SampleWSFE:
+    """A SampleWSFE that numbers after the sample vouchers already in the database."""
+    try:
+        wsfe = SampleWSFE(cuit=issuer_cuit())
+    except ImproperlyConfigured:
+        wsfe = SampleWSFE()
+    last = (Invoice.objects.filter(point_of_sale=SAMPLE_POINT_OF_SALE)
+            .values_list('voucher_type').annotate(last=Max('number')))
+    for voucher_type, number in last:
+        wsfe.numbers[voucher_type] = number or 0
+    return wsfe

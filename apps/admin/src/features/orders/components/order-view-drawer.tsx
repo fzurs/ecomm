@@ -28,6 +28,7 @@ import {
 import { OrderItemsTable } from "@/features/orders/components/order-items-table"
 import { OrderStatusBadge } from "@/features/orders/components/order-status-badge"
 import { OrderStatusMenu } from "@/features/orders/components/order-status-menu"
+import { settlingRefetchInterval } from "@/features/invoices/lib/invoice-status"
 
 export function OrderViewDrawer() {
   const isMobile = useIsMobile()
@@ -49,6 +50,8 @@ function OrderViewDrawerContent({ row }: { row: Order }) {
   const { data: order = row } = useQuery({
     ...ordersRetrieveOptions({ path: { number: row.number } }),
     placeholderData: row,
+    refetchInterval: (query) =>
+      settlingRefetchInterval((query.state.data ?? row).invoice_status),
   })
 
   return (

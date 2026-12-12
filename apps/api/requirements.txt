@@ -18,6 +18,9 @@ django-environ==0.13.0
 django-filter==25.2
 Django==5.2.7
 django-storages[s3]==1.14.6
+django-stubs-ext==6.1.3
+django-tasks==0.12.0
+django-tasks-db[compat]==0.13.0
 djangorestframework==3.16.1
 docstring_parser==0.18.0
 drf-spectacular==0.28.0

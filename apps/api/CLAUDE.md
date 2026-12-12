@@ -201,13 +201,28 @@
   `DjangoTicketCache` sobre `caches["arca"]`.
 - `billing/adapter.py` — traduce `Invoice` a llamadas de arca-client (`create_invoice_a/b/c`,
   `create_credit_note_a/b/c`, `create_debit_note_a/b/c`, `get_voucher`).
-- `billing/services.py` — `build_*` arma el comprobante sin guardarlo (lo usa `/invoices/preview/`);
-  `emit` bloquea `InvoiceSequenceLock` (`select_for_update`) por punto de venta + tipo, relee el
-  estado y guarda el resultado:
-  - autorizado → `authorized`; rechazo de ARCA, validación local o corte con `safe_to_retry` →
-    `rejected` (se puede reemitir con `/emit/`; una factura se rearma desde la orden y el cliente);
-  - corte sin `safe_to_retry` → `unverified` con el número intentado: **nunca reemitirlo**, solo
-    `verify` (`get_voucher`) lo pasa a `authorized` o `rejected`.
+- `billing/services.py` — `build_*` arma el comprobante sin guardarlo (lo usa `/invoices/preview/`).
+  La emisión va en el **worker** (django-tasks, `billing/tasks.py`): un request solo guarda el
+  comprobante `pending` y encola `emit_invoice` (`submit`), en su misma transacción. Con un `wsfe`
+  explícito (`SampleWSFE`: seed, tests, `AUTO_INVOICE=sample`) emite en el momento. `emit`:
+  - toma el comprobante con un update condicional `pending` → `sending` (una tarea repetida no
+    hace nada) y guarda la fecha, `sending_started_at` y `base_number` (el último número que ARCA
+    tenía) antes de pedir el CAE. **Nunca dentro de `transaction.atomic()`**: con el `WSFE` real
+    falla si lo está (un rollback borraría que se pidió el CAE y otro intento lo duplicaría);
+  - autorizado → `authorized`; rechazo de ARCA, falla de autenticación, validación propia o corte
+    con `safe_to_retry` (después de un reintento) → `rejected` (se puede reemitir con `/emit/`;
+    una factura se rearma desde la orden y el cliente);
+  - corte sin `safe_to_retry` → `unverified` con el número intentado; cualquier otra excepción
+    (incluso `ValueError`) → `unverified` sin número. **Nunca reemitirlo**: `verify` lo busca en
+    ARCA (el número intentado, o los posteriores a `base_number` que no tiene otro comprobante
+    nuestro, comparando importes, receptor y fecha) y lo pasa a `authorized` o `rejected`;
+  - antes de pedir el CAE encola `watch_invoice` (con backoff de 2 min a 1 h): pasa a `unverified`
+    un `sending` de más de 10 min (el worker murió) y verifica los `unverified` hasta que se
+    resuelvan.
+- En dev y tests `TASKS` es el backend inmediato (corre al encolar; dentro de una transacción con
+  el `WSFE` real, al confirmarla); en prod, `django_tasks_db.DatabaseBackend` y el servicio
+  `worker` (`manage.py db_worker`). El mail de pago espera la factura (`payments/tasks.py`,
+  hasta 10 min) y una orden reintegrada se cancela cuando su nota de crédito se autoriza.
 - Una orden se factura en cualquier estado cobrado (`Order.PAID_STATUSES`: paid, shipped,
   delivered). Con factura vigente (`LIVE_STATUSES`) no vuelve a `pending`, ni aunque esté
   acreditada (la orden tiene una sola factura: no podría facturarse de nuevo), y no pasa a
