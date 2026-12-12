@@ -1,4 +1,4 @@
-arca-client[pdf] @ git+https://github.com/fzurs/arca-client@f1019d05fd6c26ab9dcab59ebdc4d4240d43cf5b
+arca-client[pdf] @ git+https://github.com/fzurs/arca-client@5037c605ee644546e5939b40c25ba0882227f5a9
 annotated-types==0.8.0
 anthropic==2.3.0
 anyio==4.15.1
