@@ -63,6 +63,10 @@ API y el cliente regenerado van en el mismo commit.
 - `arca-client` es un paquete externo fijado por commit en `apps/api/requirements.txt`. Su código
   está en `/workspace/arca-client` con su propio CLAUDE.md: leerlo para entender la API, pero no
   editar ese repo desde acá.
+- La skill `arca-client` (`.claude/skills/arca-client`) tiene las reglas de uso de la librería: no
+  duplicar facturas ante un corte, caché del ticket de acceso, verificación. Es una copia de
+  `plugins/arca-client/skills/arca-client` de ese repo: no editarla acá; para actualizarla, volver a
+  correr el `curl` de su README ("Uso con agentes").
 - Homologación no es gratis: cada comprobante emitido consume numeración. No correr tests con
   `ARCA_INTEGRATION_TESTS=1` ni emitir facturas contra ARCA sin preguntar antes.
 - Las órdenes pagadas con Mercado Pago se facturan solas (`AUTO_INVOICE`). En dev es `sample`
