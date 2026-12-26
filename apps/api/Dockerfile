@@ -3,7 +3,7 @@
 #   docker build --build-context repo=. apps/api
 
 # The admin (apps/admin, Vite): only it and the packages it uses, with their slice of the lockfile.
-FROM node:24-slim AS admin-base
+FROM node:26-slim AS admin-base
 RUN corepack enable
 
 FROM admin-base AS admin-prune
