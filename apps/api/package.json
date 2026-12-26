@@ -3,6 +3,6 @@
     "version": "0.0.0",
     "private": true,
     "scripts": {
-        "dev": "python manage.py runserver"
+        "dev": "bin/dev-setup.sh && python manage.py runserver"
     }
 }

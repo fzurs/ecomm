@@ -33,7 +33,9 @@ Responder en español. Código e identificadores en inglés, como el resto del r
   imágenes de `services` del CI: al subir Postgres o Redis en `deploy/compose.yml`, subirlas también ahí.
 
 ## Comandos (desde la raíz)
-- `pnpm dev` — todas las apps; `pnpm --filter admin dev` para una sola
+- `pnpm dev` — todas las apps; `pnpm --filter admin dev` para una sola. El de la API corre antes
+  `apps/api/bin/dev-setup.sh`: instala `requirements.txt` si cambió (la imagen solo lo instala al
+  hacer rebuild) y aplica las migraciones
 - `pnpm lint`, `pnpm typecheck`, `pnpm format`
 - `python apps/api/manage.py test [app]` — tests de la API
 - `python apps/api/manage.py makemigrations` / `migrate`
