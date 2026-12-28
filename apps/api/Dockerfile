@@ -3,7 +3,7 @@
 #   docker build --build-context repo=. apps/api
 
 # The admin (apps/admin, Vite): only it and the packages it uses, with their slice of the lockfile.
-FROM node:24-slim AS admin-base
+FROM node:26-slim AS admin-base
 RUN corepack enable
 
 FROM admin-base AS admin-prune
@@ -18,14 +18,14 @@ RUN pnpm install --frozen-lockfile
 COPY --from=admin-prune /repo/out/full/ .
 RUN pnpm --filter admin build
 
-FROM python:3.14-slim AS build
+FROM python:3.15-slim AS build
 # arca-client is installed from GitHub (requirements.txt).
 RUN apt-get update && apt-get install -y --no-install-recommends git \
     && rm -rf /var/lib/apt/lists/*
 COPY requirements.txt .
 RUN pip wheel --no-cache-dir --wheel-dir /wheels -r requirements.txt
 
-FROM python:3.14-slim
+FROM python:3.15-slim
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     DJANGO_SETTINGS_MODULE=config.settings.prod
